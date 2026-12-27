@@ -1,12 +1,7 @@
+import { type ChapterId } from '../../../src/lib/utils';
+
 export type Parsed =
-  | Chapter
-  | Title
-  | Footnote
-  | Paragraph
-  | CenteredText
-  | List
-  | ResentmentsTable
-  | TombstoneDoggerel;
+  Chapter | Title | Footnote | Paragraph | CenteredText | List | ResentmentsTable | TombstoneDoggerel;
 
 export type Chapter = {
   kind: 'chapter';
@@ -71,3 +66,36 @@ export type Styles = {
   italicized: boolean;
 };
 export const plainStyle: Styles = { italicized: false };
+
+/* ---------- JSON serialization types ---------- */
+
+export type SectionItemJson =
+  | { kind: 'title'; text: string; wordCount: number }
+  | { kind: 'chapter'; text: string; wordCount: number }
+  | { kind: 'centered'; lines: CenteredParagraph[]; wordCount: number }
+  | { kind: 'footnote'; symbol: string; pageIndex: number; body: ParagraphBody; wordCount: number }
+  | {
+      kind: 'paragraph';
+      bigLetter?: string;
+      space: string; // pre-computed: '' or ' '
+      className: string; // pre-computed tailwind classes
+      indentLevel: number;
+      baseline?: number;
+      singleLine: boolean;
+      body: ParagraphBody;
+      wordCount: number;
+    }
+  | { kind: 'list'; listStyle: List['listStyle']; items: ParagraphBody[]; wordCount: number }
+  | { kind: 'resentments table'; wordCount: number }
+  | { kind: 'tombstone doggerel'; wordCount: number };
+
+export type SectionJson = {
+  title: string;
+  chapterId: ChapterId;
+  items: SectionItemJson[];
+  cumulativeWordCounts: number[];
+};
+
+export type BookJson = {
+  sections: SectionJson[];
+};
