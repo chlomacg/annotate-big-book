@@ -8,7 +8,7 @@ export function usePromptLogin() {
   const context = useContext(PromptLoginContext);
 
   if (!context) {
-    throw new Error('useChapterProgress must be used within a ChapterProgressContext');
+    throw new Error('usePromptLogin must be used within a PromptLoginContext');
   }
 
   return context;

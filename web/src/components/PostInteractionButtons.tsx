@@ -51,7 +51,7 @@ export function InteractionButtons({ postId, promptLogin }: { postId: string; pr
 
 function LikeButton({ likePost, liked }: { likePost?: () => void; liked: boolean }) {
   return (
-    <button aria-checked={liked} className="cursor-pointer group aria-checked:text-[#ff0d5d]" onClick={likePost}>
+    <button defaultChecked={liked} className="cursor-pointer group aria-checked:text-[#ff0d5d]" onClick={likePost}>
       <HeartIcon className="size-6 stroke-[1.75] group-aria-checked:fill-[#ff0d5d]" />
     </button>
   );
@@ -59,7 +59,7 @@ function LikeButton({ likePost, liked }: { likePost?: () => void; liked: boolean
 
 function RepostButton({ repost, reposted }: { repost?: () => void; reposted: boolean }) {
   return (
-    <button aria-checked={reposted} className="cursor-pointer aria-checked:text-[#66d973]" onClick={repost}>
+    <button defaultChecked={reposted} className="cursor-pointer aria-checked:text-[#66d973]" onClick={repost}>
       <RefreshCw size="22px" />
     </button>
   );

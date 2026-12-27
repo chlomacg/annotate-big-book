@@ -2348,81 +2348,81 @@ export function BigBookContent() {
               Here are the steps we took, which are suggested as a program of recovery:
             </Paragraph>
 
-            <List style="decimal" index={6}>
-              <ListItem index={0}>
+            <List style="decimal">
+              <ListItem index={6}>
                 We admitted we were powerless over alcohol — that our lives had become unmanageable.
               </ListItem>
 
-              <ListItem index={1}>
+              <ListItem index={7}>
                 Came to believe that a Power greater than ourselves could restore us to sanity.
               </ListItem>
 
-              <ListItem index={2}>
+              <ListItem index={8}>
                 Made a decision to turn our will and our lives over to the care of God{' '}
                 <i className="font-italic">as we understood Him</i>.
               </ListItem>
 
-              <ListItem index={3}>Made a searching and fearless moral inventory of ourselves.</ListItem>
+              <ListItem index={9}>Made a searching and fearless moral inventory of ourselves.</ListItem>
 
-              <ListItem index={4}>
+              <ListItem index={10}>
                 Admitted to God, to ourselves, and to another human being the exact nature of our wrongs.
               </ListItem>
 
-              <ListItem index={5}>Were entirely ready to have God remove all these defects of character.</ListItem>
+              <ListItem index={11}>Were entirely ready to have God remove all these defects of character.</ListItem>
 
-              <ListItem index={6}>Humbly asked Him to remove our shortcomings.</ListItem>
+              <ListItem index={12}>Humbly asked Him to remove our shortcomings.</ListItem>
 
-              <ListItem index={7}>
+              <ListItem index={13}>
                 Made a list of all persons we had harmed, and became willing to make amends to them all.
               </ListItem>
 
-              <ListItem index={8}>
+              <ListItem index={14}>
                 Made direct amends to such people wherever possible, except when to do so would injure them or others.
               </ListItem>
 
-              <ListItem index={9}>
+              <ListItem index={15}>
                 Continued to take personal inventory and when we were wrong promptly admitted it.
               </ListItem>
 
-              <ListItem index={10}>
+              <ListItem index={16}>
                 Sought through prayer and meditation to improve our conscious contact with God{' '}
                 <i className="font-italic">as we understood Him</i>, praying only for knowledge of His will for us and
                 the power to carry that out.
               </ListItem>
 
-              <ListItem index={11}>
+              <ListItem index={17}>
                 Having had a spiritual awakening as the result of these steps, we tried to carry this message to
                 alcoholics, and to practice these principles in all our affairs.
               </ListItem>
             </List>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={7}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={18}>
               Many of us exclaimed, “What an order! I can’t go through with it.” Do not be discouraged. No one among us
               has been able to maintain anything like perfect adherence to these principles. We are not saints. The
               point is, that we are willing to grow along spiritual lines. The principles we have set down are guides to
               progress. We claim spiritual progress rather than spiritual perfection.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={8}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={19}>
               Our description of the alcoholic, the chapter to the agnostic, and our personal adventures before and
               after make clear three pertinent ideas:
             </Paragraph>
 
-            <List style="alpha-parentheses" index={9}>
-              <ListItem index={0}>That we were alcoholic and could not manage our own lives.</ListItem>
+            <List style="alpha-parentheses">
+              <ListItem index={20}>That we were alcoholic and could not manage our own lives.</ListItem>
 
-              <ListItem index={1}>That probably no human power could have relieved our alcoholism.</ListItem>
+              <ListItem index={21}>That probably no human power could have relieved our alcoholism.</ListItem>
 
-              <ListItem index={2}>That God could and would if He were sought.</ListItem>
+              <ListItem index={22}>That God could and would if He were sought.</ListItem>
             </List>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={10}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={23}>
               Being convinced, <i className="font-italic">we were at Step Three,</i> which is that we decided to turn
               our will and our life over to God as we understood Him. Just what do we mean by that, and just what do we
               do?
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={11}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={24}>
               The first requirement is that we be convinced that any life run on self-will can hardly be a success. On
               that basis we are almost always in collision with something or somebody, even though our motives are good.
               Most people try to live by self-propulsion. Each person is like an actor who wants to run the whole show;
@@ -2434,7 +2434,7 @@ export function BigBookContent() {
               But, as with most humans, he is more likely to have varied traits.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={12}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={25}>
               What usually happens? The show doesn’t come off very well. He begins to think life doesn’t treat him
               right. He decides to exert himself more. He becomes, on the next occasion, still more demanding or
               gracious, as the case may be. Still the play does not suit him. Admitting he may be somewhat at fault, he
@@ -2446,7 +2446,7 @@ export function BigBookContent() {
               producer of confusion rather than harmony?
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={13}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={26}>
               Our actor is self-centered — ego-centric, as people like to call it nowadays. He is like the retired
               businessman who lolls in the Florida sunshine in the winter complaining of the sad state of the nation;
               the minister who sighs over the sins of the twentieth century; politicians and reformers who are sure all
@@ -2455,14 +2455,14 @@ export function BigBookContent() {
               of us concerned with ourselves, our resentments, or our self-pity?
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={14}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={27}>
               Selfishness — self-centeredness! That, we think, is the root of our troubles. Driven by a hundred forms of
               fear, self-delusion, self-seeking, and self-pity, we step on the toes of our fellows and they retaliate.
               Sometimes they hurt us, seemingly without provocation, but we invariably find that at some time in the
               past we have made decisions based on self which later placed us in a position to be hurt.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={15}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={28}>
               So our troubles, we think, are basically of our own making. They arise out of ourselves, and the alcoholic
               is an extreme example of self-will run riot, though he usually doesn’t think so. Above everything, we
               alcoholics must be rid of this selfishness. We must, or it kills us! God makes that possible. And there
@@ -2471,14 +2471,14 @@ export function BigBookContent() {
               reduce our self-centeredness much by wishing or trying on our own power. We had to have God’s help.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={16}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={29}>
               This is the how and why of it. First of all, we had to quit playing God. It didn’t work. Next, we decided
               that hereafter in this drama of life, God was going to be our Director. He is the Principal; we are His
               agents. He is the Father, and we are His children. Most good ideas are simple, and this concept was the
               keystone of the new and triumphant arch through which we passed to freedom.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={17}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={30}>
               When we sincerely took such a position, all sorts of remarkable things followed. We had a new Employer.
               Being all powerful, He provided what we needed, if we kept close to Him and performed His work well.
               Established on such a footing we became less and less interested in ourselves, our little plans and
@@ -2487,7 +2487,7 @@ export function BigBookContent() {
               conscious of His presence, we began to lose our fear of today, tomorrow or the hereafter. We were reborn.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={18}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={31}>
               We were now at Step Three. Many of us said to our Maker,{' '}
               <i className="font-italic">as we understood Him:</i> “God, I offer myself to Thee — to build with me and
               to do with me as Thou wilt. Relieve me of the bondage of self, that I may better do Thy will. Take away my
@@ -2496,7 +2496,7 @@ export function BigBookContent() {
               ready; that we could at last abandon ourselves utterly to Him.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={19}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={32}>
               We found it very desirable to take this spiritual step with an understanding person, such as our wife,
               best friend, or spiritual adviser. But it is better to meet God alone than with one who might
               misunderstand. The wording was, of course, quite optional so long as we expressed the idea, voicing it
@@ -2504,7 +2504,7 @@ export function BigBookContent() {
               very great one, was felt at once.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={20}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={33}>
               Next we launched out on a course of vigorous action, the first step of which is a personal housecleaning,
               which many of us had never attempted. Though our decision was a vital and crucial step, it could have
               little permanent effect unless at once followed by a strenuous effort to face, and to be rid of, the
@@ -2512,7 +2512,7 @@ export function BigBookContent() {
               causes and conditions.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={21}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={34}>
               Therefore, we started upon a personal inventory. <i className="font-italic">This was Step Four.</i> A
               business which takes no regular inventory usually goes broke. Taking a commercial inventory is a
               fact-finding and a fact-facing process. It is an effort to discover the truth about the stock-in-trade.
@@ -2520,13 +2520,13 @@ export function BigBookContent() {
               the owner of the business is to be successful, he cannot fool himself about values.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={22}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={35}>
               We did exactly the same thing with our lives. We took stock honestly. First, we searched out the flaws in
               our make-up which caused our failure. Being convinced that self, manifested in various ways, was what had
               defeated us, we considered its common manifestations.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={23}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={36}>
               Resentment is the “number one” offender. It destroys more alcoholics than anything else. From it stem all
               forms of spiritual disease, for we have been not only mentally and physically ill, we have been
               spiritually sick. When the spiritual malady is overcome, we straighten out mentally and physically. In
@@ -2536,18 +2536,18 @@ export function BigBookContent() {
               sore. We were “burned up.”
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={24}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={37}>
               On our grudge list we set opposite each name our injuries. Was it our self-esteem, our security, our
               ambitions, our personal, or sex relations, which had been interfered with?
             </Paragraph>
 
-            <Paragraph className="md:indent-6 indent-4 " bigLetter="" space="" index={25}>
+            <Paragraph className="md:indent-6 indent-4 " bigLetter="" space="" index={38}>
               We were usually as definite as this example:
             </Paragraph>
 
-            <ResentmentsTable index={26} />
+            <ResentmentsTable index={39} />
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={27}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={40}>
               We went back through our lives. Nothing counted but thoroughness and honesty. When we were finished we
               considered it carefully. The first thing apparent was that this world and its people were often quite
               wrong. To conclude that others were wrong was as far as most of us ever got. The usual outcome was that
@@ -2556,7 +2556,7 @@ export function BigBookContent() {
               victor only <i className="font-italic">seemed</i> to win. Our moments of triumph were short-lived.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={28}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={41}>
               It is plain that a life which includes deep resentment leads only to futility and unhappiness. To the
               precise extent that we permit these, do we squander the hours that might have been worth while. But with
               the alcoholic, whose hope is the maintenance and growth of a spiritual experience, this business of
@@ -2565,19 +2565,19 @@ export function BigBookContent() {
               with us, to drink is to die.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={29}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={42}>
               If we were to live, we had to be free of anger. The grouch and the brainstorm were not for us. They maybe
               the dubious luxury of normal men, but for alcoholics these things are poison.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={30}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={43}>
               We turned back to the list, for it held the key to the future. We were prepared to look at it from an
               entirely different angle. We began to see that the world and its people really dominated us. In that
               state, the wrong-doing of others, fancied or real, had power to actually kill. How could we escape? We saw
               that these resentments must be mastered, but how? We could not wish them away any more than alcohol.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={31}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={44}>
               This was our course: We realized that the people who wronged us were perhaps spiritually sick. Though we
               did not like their symptoms and the way these disturbed us, they, like ourselves, were sick too. We asked
               God to help us show them the same tolerance, pity, and patience that we would cheerfully grant a sick
@@ -2585,13 +2585,13 @@ export function BigBookContent() {
               save me from being angry. Thy will be done.”
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={32}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={45}>
               We avoid retaliation or argument. We wouldn’t treat sick people that way. If we do, we destroy our chance
               of being helpful. We cannot be helpful to all people, but at least God will show us how to take a kindly
               and tolerant view of each and every one.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={33}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={46}>
               Referring to our list again. Putting out of our minds the wrongs others had done, we resolutely looked for
               our own mistakes. Where had we been selfish, dishonest, self-seeking and frightened? Though a situation
               had not been entirely our fault, we tried to disregard the other person involved entirely. Where were we
@@ -2600,7 +2600,7 @@ export function BigBookContent() {
               straight.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={34}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={47}>
               Notice that the word “fear” is bracketed alongside the difficulties with Mr. Brown, Mrs. Jones, the
               employer, and the wife. This short word somehow touches about every aspect of our lives. It was an evil
               and corroding thread; the fabric of our existence was shot through with it. It set in motion trains of
@@ -2608,21 +2608,21 @@ export function BigBookContent() {
               ball rolling? Sometimes we think fear ought to be classed with stealing. It seems to cause more trouble.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={35}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={48}>
               We reviewed our fears thoroughly. We put them on paper, even though we had no resentment in connection
               with them. We asked ourselves why we had them. Wasn’t it because self-reliance failed us? Self reliance
               was good as far as it went, but it didn’t go far enough. Some of us once had great self-confidence, but it
               didn’t fully solve the fear problem, or any other. When it made us cocky, it was worse.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={36}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={49}>
               Perhaps there is a better way — we think so. For we are now on a different basis; the basis of trusting
               and relying upon God. We trust infinite God rather than our finite selves. We are in the world to play the
               role He assigns. Just to the extent that we do as we think He would have us, and humbly rely on Him, does
               He enable us to match calamity with serenity.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={37}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={50}>
               We never apologize to anyone for depending upon our Creator. We can laugh at those who think spirituality
               the way of weakness. Paradoxically, it is the way of strength. The verdict of the ages is that faith means
               courage. All men of faith have courage. They trust their God. We never apologize for God. Instead we let
@@ -2630,7 +2630,7 @@ export function BigBookContent() {
               what He would have us be. At once, we commence to outgrow fear.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={38}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={51}>
               Now about sex. Many of us needed an overhauling there. But above all, we tried to be sensible on this
               question. It’s so easy to get way off the track. Here we find human opinions running to extremes — absurd
               extremes, perhaps. One set of voices cry that sex is a lust of our lower nature, a base necessity of
@@ -2642,33 +2642,33 @@ export function BigBookContent() {
               problems. We’d hardly be human if we didn’t. What can we do about them?
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={39}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={52}>
               We reviewed our own conduct over the years past. Where had we been selfish, dishonest, or inconsiderate?
               Whom had we hurt? Did we unjustifiably arouse jealousy, suspicion or bitterness? Where were we at fault,
               what should we have done instead? We got this all down on paper and looked at it.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={40}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={53}>
               In this way we tried to shape a sane and sound ideal for our future sex life. We subjected each relation
               to this test — was it selfish or not? We asked God to mold our ideals and help us to live up to them. We
               remembered always that our sex powers were God-given and therefore good, neither to be used lightly or
               selfishly nor to be despised and loathed.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={41}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={54}>
               Whatever our ideal turns out to be, we must be willing to grow toward it. We must be willing to make
               amends where we have done harm, provided that we do not bring about still more harm in so doing. In other
               words, we treat sex as we would any other problem. In meditation, we ask God what we should do about each
               specific matter. The right answer will come, if we want it.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={42}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={55}>
               God alone can judge our sex situation. Counsel with persons is often desirable, but we let God be the
               final judge. We realize that some people are as fanatical about sex as others are loose. We avoid
               hysterical thinking or advice.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={43}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={56}>
               Suppose we fall short of the chosen ideal and stumble? Does this mean we are going to get drunk? Some
               people tell us so. But this is only a half-truth. It depends on us and on our motives. If we are sorry for
               what we have done, and have the honest desire to let God take us to better things, we believe we will be
@@ -2676,14 +2676,14 @@ export function BigBookContent() {
               we are quite sure to drink. We are not theorizing. These are facts out of our experience.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={44}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={57}>
               To sum up about sex: We earnestly pray for the right ideal, for guidance in each questionable situation,
               for sanity, and for the strength to do the right thing. If sex is very troublesome, we throw ourselves the
               harder into helping others. We think of their needs and work for them. This takes us out of ourselves. It
               quiets the imperious urge, when to yield would mean heartache.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={45}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={58}>
               If we have been thorough about our personal inventory, we have written down a lot. We have listed and
               analyzed our resentments. We have begun to comprehend their futility and their fatality. We have commenced
               to see their terrible destructiveness. We have begun to learn tolerance, patience and good will toward all
@@ -2691,7 +2691,7 @@ export function BigBookContent() {
               conduct, and are willing to straighten out the past if we can.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={46}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={59}>
               In this book you read again and again that faith did for us what we could not do for ourselves. We hope
               you are convinced now that God can remove whatever self-will has blocked you off from Him. If you have
               already made a decision, and an inventory of your grosser handicaps, you have made a good beginning. That
@@ -5286,8 +5286,8 @@ export function BigBookContent() {
         </div>
 
         <div>
-          <Chapter>
-            <Title title="PERSONAL STORIES" chapterId="" />
+          <Chapter id="personal-stories">
+            <Title title="PERSONAL STORIES" chapterId="personal-stories" />
 
             <div className="flex flex-col gap-1">
               <CenteredParagraph>
@@ -5304,7 +5304,7 @@ export function BigBookContent() {
               Part I
             </Paragraph>
 
-            <Title title="PIONEERS OF AA" chapterId="" />
+            <Title title="PIONEERS OF AA" chapterId="personal-stories" />
 
             <Paragraph className="md:indent-9 indent-6 " bigLetter="" space="" index={2}>
               This group of ten stories shows that sobriety in
@@ -5318,7 +5318,7 @@ export function BigBookContent() {
               Part II
             </Paragraph>
 
-            <Title title="THEY STOPPED IN TIME" chapterId="" />
+            <Title title="THEY STOPPED IN TIME" chapterId="personal-stories" />
 
             <Paragraph className="" bigLetter="" space="" index={5}>
               Seventeen stories may help you decide whether you
@@ -5332,7 +5332,7 @@ export function BigBookContent() {
               Part III
             </Paragraph>
 
-            <Title title="THEY LOST NEARLY ALL" chapterId="" />
+            <Title title="THEY LOST NEARLY ALL" chapterId="personal-stories" />
 
             <Paragraph className="" bigLetter="" space="" index={8}>
               Those who believe their drinking to be hopeless may
@@ -5392,9 +5392,7 @@ export function BigBookContent() {
               <br />
               <CenteredParagraph>
                 <i className="font-italic">To</i> 1950
-                <i className="font-italic">
-                  , the year of his death, he carried the AA message to more than
-                </i> 5,000{' '}
+                <i className="font-italic">, the year of his death, he carried the AA message to more than</i> 5,000{' '}
                 <i className="font-italic">
                   alcoholic men and women, and to all these he gave his medical services without thought of charge.
                 </i>
@@ -5654,23 +5652,23 @@ export function BigBookContent() {
               four reasons:
             </Paragraph>
 
-            <List style="decimal" index={28}>
-              <ListItem index={0}> Sense of duty.</ListItem>
+            <List style="decimal">
+              <ListItem index={28}> Sense of duty.</ListItem>
 
-              <ListItem index={1}> It is a pleasure.</ListItem>
+              <ListItem index={29}> It is a pleasure.</ListItem>
 
-              <ListItem index={2}>
+              <ListItem index={30}>
                 {' '}
                 Because in so doing I am paying my debt to the man who took time to pass it on to me.
               </ListItem>
 
-              <ListItem index={3}>
+              <ListItem index={31}>
                 {' '}
                 Because every time I do it I take out a little more insurance for myself against a possible slip.
               </ListItem>
             </List>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={29}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={32}>
               Unlike most of our crowd, I did not get over my craving for liquor much during the first two and one-half
               years of abstinence. It was almost always with me. But at no time have I been anywhere near yielding. I
               used to get terribly upset when I saw my friends drink and knew I could not, but I schooled myself to
@@ -5679,7 +5677,7 @@ export function BigBookContent() {
               liquor down my throat.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={30}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={33}>
               If you think you are an atheist, an agnostic, a skeptic, or have any other form of intellectual pride
               which keeps you from accepting what is in this book, I feel sorry for you. If you still think you are
               strong enough to beat the game alone, that is your affair. But if you really and truly want to quit
@@ -5688,7 +5686,7 @@ export function BigBookContent() {
               showing when you were getting another drink.
             </Paragraph>
 
-            <Paragraph className="md:indent-6 indent-4 " bigLetter="" space="" index={31}>
+            <Paragraph className="md:indent-6 indent-4 " bigLetter="" space="" index={34}>
               Your Heavenly Father will never let you down!
             </Paragraph>
           </Chapter>
@@ -7859,21 +7857,21 @@ export function BigBookContent() {
               six steps were:
             </Paragraph>
 
-            <List style="decimal" index={18}>
-              <ListItem index={0}> Complete deflation.</ListItem>
+            <List style="decimal">
+              <ListItem index={18}> Complete deflation.</ListItem>
 
-              <ListItem index={1}> Dependence and guidance from a Higher Power.</ListItem>
+              <ListItem index={19}> Dependence and guidance from a Higher Power.</ListItem>
 
-              <ListItem index={2}> Moral inventory.</ListItem>
+              <ListItem index={20}> Moral inventory.</ListItem>
 
-              <ListItem index={3}> Confession.</ListItem>
+              <ListItem index={21}> Confession.</ListItem>
 
-              <ListItem index={4}> Restitution.</ListItem>
+              <ListItem index={22}> Restitution.</ListItem>
 
-              <ListItem index={5}> Continued work with other alcoholics.</ListItem>
+              <ListItem index={23}> Continued work with other alcoholics.</ListItem>
             </List>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={19}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={24}>
               Dr. Bob led me through all of these steps. At the moral inventory, he brought up several of my bad
               personality traits or character defects, such as selfishness, conceit, jealousy, carelessness,
               intolerance, ill-temper, sarcasm, and resentments. We went over these at great length, and then he finally
@@ -7881,7 +7879,7 @@ export function BigBookContent() {
               prayed, each of us asking to have these defects taken away.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={20}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={25}>
               This picture is still vivid. If I live to be a hundred, it will always stand out in my mind. It was very
               impressive, and I wish that every AA could have the benefit of this type of sponsorship today. Dr. Bob
               always emphasized the religious angle very strongly, and I think it helped. I know it helped me. Dr. Bob
@@ -7889,7 +7887,7 @@ export function BigBookContent() {
               worked out the ways and the means of slowly making restitution.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={21}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={26}>
               I made several decisions at that time. One of them was that I would try to get a group started in Chicago;
               the second was that I would have to return to Akron to attend meetings at least every two months until I
               did get a group started in Chicago; third, I decided I must place this program above everything else, even
@@ -7898,7 +7896,7 @@ export function BigBookContent() {
               had few enough at that time.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={22}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={27}>
               The next day I went back to Chicago and started a vigorous campaign among my so-called friends or drinking
               companions. Their answer was always the same: If they needed it at any time, they would surely get in
               touch with me. I went to a minister and a doctor whom I still knew, and they, in turn, asked me how long I
@@ -7906,14 +7904,14 @@ export function BigBookContent() {
               they had anyone with an alcoholic problem.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={23}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={28}>
               Needless to say, it was a year or more before they did contact me. On my trips back to Akron to get my
               spirits recharged and to work with other alcoholics, I would ask Dr. Bob about this delay and wonder just
               what was wrong with me. He would invariably reply, “When you are right and the time is right, Providence
               will provide. You must always be willing and continue to make contacts.”
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={24}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={29}>
               A few months after I made my original trip to Akron, I was feeling pretty cocky, and I didn’t think my
               wife was treating me with proper respect, now that I was an outstanding citizen. So I set out to get drunk
               deliberately, just to teach her what she was missing. A week later I had to get an old friend from Akron
@@ -7929,46 +7927,46 @@ export function BigBookContent() {
               families there. When he returned, we had practically daily meetings from that time on.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={25}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={30}>
               A few months later one of the men who had been in touch with the group in Akron came to Chicago to live,
               and then there were three of us who continued to have informal meetings quite regularly.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={26}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={31}>
               In the spring of 1939, the Big Book was printed, and we had two inquiries from the New York office because
               of a fifteen-minute radio talk that was made. Neither one of the two was interested for himself, one being
               a mother who wanted to do something for her son. I suggested to her that she should see the son’s minister
               or doctor, and that perhaps he would recommend the AA program.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={27}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={32}>
               The doctor, a young man, immediately took fire with the idea, and while he did not convince the son, he
               turned over two prospects who were anxious for the program. The three of us did not feel up to the job,
               and after a few meetings we convinced the prospects that they, too, should go to Akron where they could
               see an older group in action.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={28}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={33}>
               In the meantime, another doctor in Evanston became convinced that the program had possibilities and turned
               over a woman to us to do something about. She was full of enthusiasm and also made the trip to Akron.
               Immediately on her return in the autumn of 1939, we began to have formal meetings once a week, and we have
               continued to do this and to expand ever since.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={29}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={34}>
               Occasionally, it is accorded to a few of us to watch something fine grow from a tiny kernel into something
               of gigantic goodness. Such has been my privilege, both nationally and in my home city. From a mere handful
               in Akron, we have spread throughout the world. From a single member in the Chicago area, commuting to
               Akron, we now exceed six thousand.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={30}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={35}>
               These last eighteen years have been the happiest of my life, trite though that statement may seem. Fifteen
               of those years I would not have enjoyed had I continued drinking. Doctors told me before I stopped that I
               had only three years at the outside to live.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={31}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={36}>
               This latest part of my life has had a purpose, not in great things accomplished but in daily living.
               Courage to face each day has replaced the fears and uncertainties of earlier years. Acceptance of things
               as they are has replaced the old impatient champing at the bit to conquer the world. I have stopped
@@ -7976,14 +7974,14 @@ export function BigBookContent() {
               themselves, but tasks that are an integral part of living fully.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={32}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={37}>
               Where derision, contempt, and pity were once shown me, I now enjoy the respect of many people. Where once
               I had casual acquaintances, all of whom were fair-weather friends, I now have a host of friends who accept
               me for what I am. And over my AA years I have made many real, honest, sincere friendships that I shall
               always cherish.
             </Paragraph>
 
-            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={33}>
+            <Paragraph className="my-4 md:indent-6 indent-4 " bigLetter="" space="" index={38}>
               I’m rated as a modestly successful man. My stock of material goods isn’t great. But I have a fortune in
               friendships, courage, self-assurance, and honest appraisal of my own abilities. Above all, I have gained
               the greatest thing accorded to any man, the love and understanding of a gracious God, who has lifted me
@@ -15769,7 +15767,7 @@ export function BigBookContent() {
           <Chapter id="the-twelve-traditions">
             <Title title="THE TWELVE TRADITIONS" chapterId="the-twelve-traditions" />
 
-            <List style="decimal" index={0}>
+            <List style="decimal">
               <ListItem index={0}>
                 <i className="font-italic">
                   Our common welfare should come first; personal recovery depends upon AA unity.
@@ -15858,7 +15856,7 @@ export function BigBookContent() {
               </CenteredParagraph>
             </div>
 
-            <List style="decimal" index={0}>
+            <List style="decimal">
               <ListItem index={0}>
                 Each member of Alcoholics Anonymous is but a small part of a great whole. AA must continue to live or
                 most of us will surely die. Hence our common welfare comes first. But individual welfare follows close
@@ -16214,68 +16212,68 @@ export function BigBookContent() {
               The “short form” of the Concepts, which follows, was approved by the 1971 General Service Conference.
             </Paragraph>
 
-            <List style="[upper-roman]" index={2}>
-              <ListItem index={0}>
+            <List style="[upper-roman]">
+              <ListItem index={2}>
                 Final responsibility and ultimate authority for AA world services should always reside in the collective
                 conscience of our whole Fellowship.
               </ListItem>
 
-              <ListItem index={1}>
+              <ListItem index={3}>
                 The General Service Conference of AA has become, for nearly every practical purpose, the active voice
                 and the effective conscience of our whole Society in its world affairs.
               </ListItem>
 
-              <ListItem index={2}>
+              <ListItem index={4}>
                 To insure effective leadership, we should endow each element of AA — the Conference, the General Service
                 Board and its service corporations, staffs, committees, and executives — with a traditional “Right of
                 Decision.”
               </ListItem>
 
-              <ListItem index={3}>
+              <ListItem index={5}>
                 At all responsible levels, we ought to maintain a traditional “Right of Participation,” allowing a
                 voting representation in reasonable proportion to the responsibility that each must discharge.
               </ListItem>
 
-              <ListItem index={4}>
+              <ListItem index={6}>
                 Throughout our structure, a traditional “Right of Appeal” ought to prevail, so that minority opinion
                 will be heard and personal grievances receive careful consideration.
               </ListItem>
 
-              <ListItem index={5}>
+              <ListItem index={7}>
                 The Conference recognizes that the chief initiative and active responsibility in most world service
                 matters should be exercised by the trustee members of the Conference acting as the General Service
                 Board.
               </ListItem>
 
-              <ListItem index={6}>
+              <ListItem index={8}>
                 The Charter and Bylaws of the General Service Board are legal instruments, empowering the trustees to
                 manage and conduct world service affairs. The Conference Charter is not a legal document; it relies upon
                 tradition and the AA purse for final effectiveness.
               </ListItem>
 
-              <ListItem index={7}>
+              <ListItem index={9}>
                 The trustees are the principal planners and administrators of overall policy and finance. They have
                 custodial oversight of the separately incorporated and constantly active services, exercising this
                 through their ability to elect all the directors of these entities.
               </ListItem>
 
-              <ListItem index={8}>
+              <ListItem index={10}>
                 Good service leadership at all levels is indispensable for our future functioning and safety. Primary
                 world service leadership, once exercised by the founders, must necessarily be assumed by the trustees.
               </ListItem>
 
-              <ListItem index={9}>
+              <ListItem index={11}>
                 Every service responsibility should be matched by an equal service authority, with the scope of such
                 authority well defined.
               </ListItem>
 
-              <ListItem index={10}>
+              <ListItem index={12}>
                 The trustees should always have the best possible committees, corporate service directors, executives,
                 staffs, and consultants. Composition, qualifications, induction procedures, and rights and duties will
                 always be matters of serious concern.
               </ListItem>
 
-              <ListItem index={11}>
+              <ListItem index={13}>
                 The Conference shall observe the spirit of AA tradition, taking care that it never becomes the seat of
                 perilous wealth or power; that sufficient operating funds and reserve be its prudent financial
                 principle; that it place none of its members in a position of unqualified authority over others; that it

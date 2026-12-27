@@ -1,88 +1,42 @@
-import { queryClient, trpc } from '@/lib/backend';
-import { cumulativeWordCountsByChapter, type ChapterId } from '@/lib/utils';
-import { useMutation } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { ChapterProgressContext } from './ChapterProgressContext';
+import { authClient } from '@/lib/backend';
+import { type ChapterId } from '@/lib/utils';
+import { getLastParagraphIndex } from '@/lib/bookPositions';
 import { useReadProgress } from '@/lib/hooks/useReadProgress';
-import { initialTrackerState, trackPosition, TUNING } from '@/lib/readingTracker';
-
-function countWords(chapterId: ChapterId, from: number, to: number) {
-  const beforeFrom = Math.max(0, from - 1);
-  const beforeFromCumulative = cumulativeWordCountsByChapter[chapterId][beforeFrom];
-  const toCumulative = cumulativeWordCountsByChapter[chapterId][to];
-  return toCumulative - beforeFromCumulative;
-}
+import { usePromptLogin } from '@/lib/hooks/usePromptLogin';
+import { useBookProgress } from '@/lib/hooks/useBookProgress';
+import { ChapterContext } from '@/lib/hooks/useChapterContext';
 
 export function Chapter({ id: chapterId, children }: { id: ChapterId; children: React.ReactNode }) {
   const { ref, progress } = useReadProgress();
+  const { chapterProgresses, setChapterReadState } = useBookProgress();
+  const notLoggedIn = !authClient.useSession().data;
 
-  const { mutate } = useMutation({
-    ...trpc.book.setReadingProgress.mutationOptions(),
-    // Run saves one at a time so an older one can't land after a newer one
-    scope: { id: 'reading-progress' },
-    onSuccess: (_, variables) => {
-      queryClient.setQueryData(trpc.book.getMostRecentlyReadChapter.queryKey(), () => ({
-        chapter_id: variables.chapterId,
-        paragraph_index_last_read: variables.paragraphIndexLastRead,
-        last_read_on: new Date(),
-      }));
-    },
+  const promptLogin = usePromptLogin()({
+    message: 'Log in to save your progress',
+    description: "We'll mark this section read when you return",
   });
 
-  const tracker = useRef(initialTrackerState);
-  const pending = useRef<{ index: number; since: number } | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  const cancelPending = useCallback(() => {
-    clearTimeout(timer.current);
-    pending.current = null;
-  }, []);
-
-  const storeLastReadItem = useCallback(
-    (paragraphIndexLastRead: number) => {
-      if (document.visibilityState !== 'visible') return;
-
-      const now = Date.now();
-      const since = pending.current?.since ?? now;
-      pending.current = { index: paragraphIndexLastRead, since };
-
-      clearTimeout(timer.current);
-      timer.current = setTimeout(
-        () => {
-          pending.current = null;
-          const result = trackPosition(tracker.current, paragraphIndexLastRead, Date.now(), (from, to) =>
-            countWords(chapterId, from, to),
-          );
-          tracker.current = result.state;
-          if (result.save) mutate({ chapterId, paragraphIndexLastRead });
-        },
-        Math.max(0, Math.min(TUNING.settleMs, since + TUNING.maxWaitMs - now)),
-      );
-    },
-    [chapterId, mutate],
-  );
-
-  useEffect(() => {
-    // Time spent in a background tab or with the screen off is not reading time
-    const onVisibilityChange = () => {
-      cancelPending();
-      const { position } = tracker.current;
-      if (document.visibilityState === 'visible' && position) {
-        tracker.current = { ...tracker.current, position: { ...position, at: Date.now() } };
-      }
-    };
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    return () => {
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      cancelPending();
-    };
-  }, [cancelPending]);
-
-  const chapterProgress = useMemo(() => ({ progress, storeLastReadItem }), [progress, storeLastReadItem]);
+  const savedProgress = chapterProgresses.find((x) => x.chapter_id === chapterId);
+  const isFullyRead = savedProgress?.paragraph_index_last_read === getLastParagraphIndex(chapterId);
 
   return (
-    <div id={chapterId} ref={ref}>
-      <ChapterProgressContext value={chapterProgress}>{children}</ChapterProgressContext>
+    <div id={chapterId} ref={ref} className="flex flex-col">
+      <ChapterContext value={{ chapterId, progress }}>{children}</ChapterContext>
+
+      <button
+        onClick={() => {
+          if (notLoggedIn) {
+            promptLogin();
+            return;
+          }
+          setChapterReadState(chapterId, !isFullyRead);
+        }}
+        className={`ml-auto mt-1 mb-4 py-1.5 px-3 text-base rounded-lg w-fit cursor-pointer font-sans ${
+          isFullyRead ? 'text-muted-foreground bg-muted' : 'text-foreground bg-primary'
+        }`}
+      >
+        {isFullyRead ? 'Mark unread' : 'Mark read'}
+      </button>
     </div>
   );
 }

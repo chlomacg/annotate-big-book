@@ -1,6 +1,12 @@
-export function ResentmentsTable() {
+import { toGlobalIndex } from '@/lib/bookPositions';
+import { useChapterContext } from '@/lib/hooks/useChapterContext';
+
+export function ResentmentsTable({ index }: { index: number }) {
+  const { chapterId } = useChapterContext();
+  const globalIndex = toGlobalIndex(chapterId, index);
+
   return (
-    <table className="divide-y-2 divide-taupe-600 my-4">
+    <table data-global-index={globalIndex} className="divide-y-2 divide-taupe-600 my-4">
       <thead>
         <tr>
           <th className="min-w-1/4 py-4">

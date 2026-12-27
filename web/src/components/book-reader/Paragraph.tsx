@@ -1,9 +1,5 @@
-import { useChapterProgress } from './ChapterProgressContext';
-import { authClient } from '@/lib/backend';
-import { usePromptLogin } from '@/lib/hooks/usePromptLogin';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faBookBookmark } from '@fortawesome/free-solid-svg-icons';
-import { useOnReachTop } from '@/lib/hooks/useOnReachTop';
+import { toGlobalIndex } from '@/lib/bookPositions';
+import { useChapterContext } from '@/lib/hooks/useChapterContext';
 
 export function Paragraph({
   bigLetter,
@@ -18,26 +14,14 @@ export function Paragraph({
   index: number;
   children: React.ReactNode;
 }) {
-  const { storeLastReadItem } = useChapterProgress();
-  const ref = useOnReachTop(() => storeLastReadItem(index));
-
-  const promptLogin = usePromptLogin();
-  const prompt = {
-    message: 'Log in to save your progress',
-    description: "We'll mark this section read when you return",
-  };
-  const loggedIn = authClient.useSession().data !== undefined;
+  const { chapterId } = useChapterContext();
+  const globalIndex = toGlobalIndex(chapterId, index);
 
   return (
-    <p className={className ?? ''} ref={ref}>
+    <p className={className ?? ''} data-global-index={globalIndex}>
       {bigLetter}
       {space}
       {children}
-      {!loggedIn && (
-        <button onClick={promptLogin(prompt)} className="ml-2 cursor-pointer text-taupe-200">
-          <FontAwesomeIcon icon={faBookBookmark} />
-        </button>
-      )}
     </p>
   );
 }

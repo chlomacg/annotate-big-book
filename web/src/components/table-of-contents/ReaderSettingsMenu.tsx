@@ -57,9 +57,15 @@ export function ReaderSettingsMenu({
           </div>
           <div className="flex flex-row justify-between text-muted-foreground text-sm">
             <span>Font</span>
-            <select name="font" id="font" onChange={(e) => setFont(e.target.value as Font)} className="mr-0.5">
-              {fontOptions.map((font) => (
-                <option value={font} selected={font === settings.font} className="bg-background text-foreground">
+            <select
+              name="font"
+              defaultValue={settings.font}
+              id="font"
+              onChange={(e) => setFont(e.target.value as Font)}
+              className="mr-0.5"
+            >
+              {fontOptions.map((font, i) => (
+                <option key={i} value={font} className="bg-background text-foreground">
                   {font.substring(5)}
                 </option>
               ))}

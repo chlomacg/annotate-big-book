@@ -32,17 +32,27 @@ export function extractText(node: ReactNode): string {
   return '';
 }
 
-export function countWords(node: ReactNode): number {
-  const text = extractText(node).trim();
-  return text ? text.split(/\s+/).length : 0;
-}
-
 export type Setter<T> = (x: T) => void;
 
 export const fontOptions = ['font-serif', 'font-sans', 'font-mono'] as const;
 export const fontSizes = ['text-sm', 'text-base', 'text-lg', 'text-xl', 'text-2xl'] as const;
 
-export const titlesAndLinks = [
+export function countWords(chapterId: ChapterId, from: number, to: number) {
+  const beforeFromCumulative = cumulativeWordCountsByChapter[chapterId][from];
+  const toCumulative = cumulativeWordCountsByChapter[chapterId][to];
+  return toCumulative - beforeFromCumulative;
+}
+
+export const titlesAndLinks: (
+  | {
+      title: string;
+      link: ChapterId;
+    }
+  | {
+      title: string;
+      link: ChapterId;
+    }[]
+)[] = [
   { title: 'Preface', link: 'preface' },
   {
     title: 'Foreword to First Edition',
@@ -72,10 +82,11 @@ export const titlesAndLinks = [
   { title: 'The Family Afterward', link: 'the-family-afterward' },
   { title: 'To Employers', link: 'to-employers' },
   { title: 'A Vision for You', link: 'a-vision-for-you' },
+  { title: 'Personal Stories', link: 'personal-stories' },
 
   // group/part-i-pioneers-of-aa group-open/part-i-pioneers-of-aa:rotate-180
   [
-    { title: 'Part I Pioneers of AA', link: 'part-i-pioneers-of-aa' },
+    { title: 'Part I: Pioneers of AA', link: 'pioneers-of-aa' },
     { title: 'Doctor Bob’s Nightmare', link: 'doctor-bobs-nightmare' },
     {
       title: 'Alcoholic Anonymous Number Three',
@@ -100,8 +111,8 @@ export const titlesAndLinks = [
   // group/part-ii-they-stopped-in-time group-open/part-ii-they-stopped-in-time:rotate-180
   [
     {
-      title: 'Part II They Stopped in Time',
-      link: 'part-ii-they-stopped-in-time',
+      title: 'Part II: They Stopped in Time',
+      link: 'they-stopped-in-time',
     },
     { title: 'The Missing Link', link: 'the-missing-link' },
     { title: 'Fear of Fear', link: 'fear-of-fear' },
@@ -143,8 +154,8 @@ export const titlesAndLinks = [
   // group/part-iii-they-lost-nearly-all group-open/part-iii-they-lost-nearly-all:rotate-180
   [
     {
-      title: 'Part III They Lost Nearly All',
-      link: 'part-iii-they-lost-nearly-all',
+      title: 'Part III: They Lost Nearly All',
+      link: 'they-lost-nearly-all',
     },
     {
       title: 'My Bottle, My Resentments, and Me',
@@ -267,7 +278,7 @@ export const cumulativeWordCountsByChapter = {
     2596, 2682, 2799, 2891, 2953, 3071, 3159, 3162, 3274, 3370, 3401, 3428, 3484, 3589, 3647, 3729, 3779, 3872, 3932,
     3942, 3962,
   ],
-  '': [7, 27, 29, 38, 42, 44, 52, 60, 62, 71, 79],
+  'personal-stories': [7, 27, 29, 38, 42, 44, 52, 60, 62, 71, 79],
   'pioneers-of-aa': [74],
   'doctor-bobs-nightmare': [
     85, 218, 250, 274, 351, 515, 588, 696, 851, 911, 996, 1045, 1108, 1209, 1297, 1410, 1634, 1831, 1844, 2002, 2140,

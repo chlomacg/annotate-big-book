@@ -9,9 +9,23 @@ export const { TRPCProvider, useTRPC, useTRPCClient } = createTRPCContext<AppRou
 
 export const queryClient = new QueryClient({});
 
+const baseURL = import.meta.env.VITE_BETTER_AUTH_URL;
+
 export const trpcClient = createTRPCClient({
   router: routerType<AppRouter>(),
-  links: [httpBatchLink({ url: 'https://api.annotationsanonymous.com/trpc', transformer: superjson })],
+  links: [
+    httpBatchLink({
+      url: `${baseURL}/trpc`,
+      transformer: superjson,
+      maxURLLength: 2083,
+      fetch(url, options) {
+        return fetch(url, {
+          ...options,
+          credentials: 'include',
+        });
+      },
+    }),
+  ],
 });
 
 export const trpc = createTRPCOptionsProxy<AppRouter>({
@@ -20,7 +34,7 @@ export const trpc = createTRPCOptionsProxy<AppRouter>({
 });
 
 export const authClient = createAuthClient({
-  baseURL: 'https://api.annotationsanonymous.com',
+  baseURL,
   basePath: '/auth',
   fetchOptions: { credentials: 'include' },
 });

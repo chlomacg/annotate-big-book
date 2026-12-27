@@ -371,11 +371,11 @@ function convertToWeb(
   const onPage165 = path.split('/').at(-1)?.startsWith('165');
 
   const titleIndices = titles.map(([, i]) => i);
-  const titleNames = onPage165 ? titles.map(() => '') : titles.map(([p]) => p.text);
+  const titleNames = titles.map(([p]) => p.text);
 
   // The titles at 165-166 should not be linked to, they're not the actual start of those sections.
   const groupedByTitles = onPage165
-    ? [{ title: '', section: parsed }]
+    ? [{ title: 'Personal Stories', section: parsed }]
     : splitBySection(parsed, titleIndices, titleNames);
 
   const reactBodyAndWordCounts = groupedByTitles.map(({ title, section }) => {
@@ -430,9 +430,9 @@ function convertToWeb(
         case 'list':
           wordCount = p.items.map((x) => countWords(x)).reduce((a, b) => a + b, 0);
           return [
-            `<List style="${p.listStyle}" index={${paragraphIndex++}} >${p.items
-              .map((listItem, i) => {
-                return `<ListItem index={${i}}>${styleBody(listItem)}</ListItem>`;
+            `<List style="${p.listStyle}" >${p.items
+              .map((listItem) => {
+                return `<ListItem index={${paragraphIndex++}}>${styleBody(listItem)}</ListItem>`;
               })
               .join('\n\n')}</List>`,
             wordCount,
@@ -442,7 +442,7 @@ function convertToWeb(
       }
     }) as [string, number][];
 
-    const converted = `<Chapter ${title && `id="${chapterId}"`}>${convertedAndWordCount.map(([item]) => item).join('\n\n')}</Chapter>`;
+    const converted = `<Chapter id="${title ? chapterId : '165'}">${convertedAndWordCount.map(([item]) => item).join('\n\n')}</Chapter>`;
     const cumulativeWordCounts = convertedAndWordCount
       .map(([, wordCount]) => wordCount)
       .filter((x) => x !== 0)
@@ -1080,7 +1080,6 @@ const titles = makeRecord(
     'To Employers',
     'A Vision For You',
     'Personal Stories',
-    'How Forty-Two Alcoholics Recovered From Their Malady',
 
     'PART I',
     'PIONEERS OF A.A.',

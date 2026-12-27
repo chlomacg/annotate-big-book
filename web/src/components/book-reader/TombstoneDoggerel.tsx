@@ -1,6 +1,12 @@
-export function TombstoneDoggerel() {
+import { toGlobalIndex } from '@/lib/bookPositions';
+import { useChapterContext } from '@/lib/hooks/useChapterContext';
+
+export function TombstoneDoggerel({ index }: { index: number }) {
+  const { chapterId } = useChapterContext();
+  const globalIndex = toGlobalIndex(chapterId, index);
+
   return (
-    <div className="w-fit mx-auto my-6 text-lg font-serif">
+    <div data-global-index={globalIndex} className="w-fit mx-auto my-6 text-lg font-serif">
       <p className="-indent-1.5">
         “Here lies a Hampshire Grenadier
         <br />

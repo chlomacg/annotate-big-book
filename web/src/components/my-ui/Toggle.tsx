@@ -5,7 +5,7 @@ export function Toggle({ state, onToggle }: { state: boolean; onToggle: () => vo
         id="justify-switch"
         type="checkbox"
         onClick={onToggle}
-        checked={state}
+        defaultChecked={state}
         className="peer appearance-none w-11 h-5 bg-muted rounded-full checked:bg-primary cursor-pointer transition-colors duration-300"
       />
       <label
