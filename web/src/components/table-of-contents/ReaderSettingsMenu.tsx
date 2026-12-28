@@ -32,13 +32,13 @@ export function ReaderSettingsMenu({
             onClick={() => {
               saveSettings(unsavedSettings);
             }}
-            className={`${settingsChanged ? 'cursor-pointer' : ''} w-fit px-3 py-1 rounded-sm bg-(--color-primary) text-(--color-foreground) disabled:bg-(--color-muted) disabled:text-(--color-muted-foreground)`}
+            className={`${settingsChanged ? 'cursor-pointer' : ''} w-fit px-3 py-1 rounded-sm bg-(--color-primary) text-primary-foreground disabled:bg-(--color-muted) disabled:text-(--color-muted-foreground)`}
           >
             Save Settings
           </button>
         </div>
-        <div className="my-8">
-          <div className="mb-8 flex flex-row justify-between items-center">
+        <div className="my-8 flex flex-col gap-6">
+          <div className="mb-2 flex flex-row justify-between items-center">
             <span className="text-sm text-muted-foreground">A</span>
             <div className="w-[80%] relative">
               <StepperSlider
@@ -71,10 +71,10 @@ export function ReaderSettingsMenu({
               ))}
             </select>
           </div>
-          <div className="flex flex-col mt-6">
+          <div className="flex flex-col">
             <div className="flex flex-row justify-between">
               <span className="text-muted-foreground text-sm">Justify text?</span>
-              <Toggle state={unsavedSettings.justifyText} onToggle={toggleJustifyText} />
+              <Toggle state={unsavedSettings.justifyText} onToggle={toggleJustifyText} id="justifySwitch" />
             </div>
           </div>
         </div>

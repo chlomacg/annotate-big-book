@@ -32,7 +32,7 @@ export function Chapter({ id: chapterId, children }: { id: ChapterId; children: 
           setChapterReadState(chapterId, !isFullyRead);
         }}
         className={`ml-auto mt-1 mb-4 py-1.5 px-3 text-base rounded-lg w-fit cursor-pointer font-sans ${
-          isFullyRead ? 'text-muted-foreground bg-muted' : 'text-foreground bg-primary'
+          isFullyRead ? 'text-muted-foreground bg-muted' : 'text-primary-foreground bg-primary'
         }`}
       >
         {isFullyRead ? 'Mark unread' : 'Mark read'}

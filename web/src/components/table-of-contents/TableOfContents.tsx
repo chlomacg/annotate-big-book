@@ -53,7 +53,7 @@ export function TableOfContents({
       <nav className="bg-(--color-background) space-y-4 px-4 z-20" ref={navRef}>
         <button
           onClick={spin}
-          className="cursor-pointer flex items-center gap-2 rounded-lg bg-taupe-900 hover:bg-taupe-800 px-4 py-2.5 text-sm font-medium text-taupe-300 hover:text-white"
+          className="cursor-pointer flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium bg-muted hover:bg-secondary text-secondary-foreground hover:text-foreground"
         >
           <span>I'm feeling lucky</span>
           <Dices />

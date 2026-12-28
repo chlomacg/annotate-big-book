@@ -22,7 +22,7 @@ export function MinimalDialog({ open, onClose, title, children }: DialogProps) {
       aria-modal="true"
       aria-labelledby="dialog-title"
       // Use invisible/visible instead of opacity-0 on the parent wrapper
-      className={`fixed inset-0 z-50 flex items-center justify-center p-4 transition-[visibility] duration-200 ${
+      className={`fixed inset-0 z-80 flex items-center justify-center p-4 transition-[visibility] duration-200 ${
         open ? 'visible pointer-events-auto' : 'invisible pointer-events-none'
       }`}
     >
