@@ -74,7 +74,7 @@ async function makeAllJson(directory: string, outfile: string) {
       return [makeTitleLink(display), cumulativeWordCounts] as [string, number[]];
     }),
   );
-  console.log(titlesAndWordCounts);
+  // console.log(titlesAndWordCounts);
 
   console.log('Writing to:', path.resolve(outfile));
   try {
@@ -264,7 +264,6 @@ import {
   type BookJson,
   type Footnote,
   type FootnoteReference,
-  type Paragraph,
   type ParagraphBody,
   type ParagraphBodyItem,
   type Parsed,
@@ -340,8 +339,6 @@ function convertItemToJson(p: Parsed): SectionItemJson {
     case 'paragraph':
       return {
         kind: 'paragraph',
-        bigLetter: p.bigLetter,
-        space: computeSpace(p),
         className: paragraphClassName(p.indentLevel, p.baseline, p.singleLine),
         indentLevel: p.indentLevel,
         baseline: p.baseline,
@@ -371,16 +368,6 @@ function countWords(body: ParagraphBody): number {
       }
     })
     .reduce((a, b) => a + b, 0);
-}
-
-function computeSpace(p: Paragraph): string {
-  const bigLetter = p.bigLetter ?? '';
-  const firstElement = p.body[0];
-  const firstWord = firstElement?.kind === 'text' ? (firstElement.text.match(/^(\w+)/u)?.[1] ?? '') : '';
-  const firstTotal = bigLetter + firstWord;
-  return !bigLetter || !firstWord || englishWords.check(firstTotal.toLowerCase()) || englishWords.check(firstTotal)
-    ? ''
-    : ' ';
 }
 
 function paragraphClassName(indentLevel: number, baseline: number | undefined, singleLine: boolean): string {
@@ -420,7 +407,6 @@ function convertToPlainText(content: TextContent[], path: string): string {
             '\n\n\n\n'
           );
         case 'paragraph':
-          const bigLetter = p.bigLetter ?? '';
           const body = p.body
             .map((ps) => {
               switch (ps.kind) {
@@ -433,14 +419,8 @@ function convertToPlainText(content: TextContent[], path: string): string {
               }
             })
             .join('');
-          const [, firstWord] = body.match(/^(\w+) /u) ?? [, ''];
-          const firstTotal = bigLetter + firstWord;
-          const space =
-            !bigLetter || !firstWord || englishWords.check(firstTotal.toLowerCase()) || englishWords.check(firstTotal)
-              ? ''
-              : ' ';
 
-          return '\t' + bigLetter + space + body;
+          return '\t' + body;
         case 'list':
           return p.items
             .map(
@@ -614,15 +594,12 @@ function parseMarkedLines(lines: BlockOf<MarkedLine>[], italicFontNames: string[
 
     switch (line.item.kind) {
       case 'big letter':
-        const afterBig = line.item.contents.slice(1);
-        const body = flattenLine(afterBig, line.pageIndex, italicFontNames);
         // TODO: add indent level detection
         context.blockCurrentlyIn = {
           kind: 'paragraph',
-          bigLetter: line.item.contents[0].str,
           indentLevel: 2,
           singleLine: false,
-          body,
+          body: flattenLine(line.item.contents, line.pageIndex, italicFontNames, true),
         };
 
         break;
@@ -877,6 +854,7 @@ function flattenLine(
   line: TextItem[],
   pageNumber: number,
   italicFontNames: string[],
+  bigLetter = false,
 ): (BodyText | FootnoteReference)[] {
   let last: TextItem | undefined = undefined;
   const flattened: (BodyText | FootnoteReference)[] = [];
@@ -886,7 +864,21 @@ function flattenLine(
 
     const spaceBeforeCurrent = lastPosition ? x - lastPosition.x - lastPosition.width : 0;
 
-    const spaceToAdd = spaceBeforeCurrent > 2 || line[i].str.startsWith('—') ? ' ' : '';
+    const secondItemAsText =
+      line
+        .at(1)
+        ?.str.match(/^(\w+)/u)
+        ?.at(1) ?? '';
+    const firstWord = line[0].str + secondItemAsText;
+
+    const spaceToAdd =
+      bigLetter && i == 1
+        ? englishWords.check(firstWord.toLowerCase()) || englishWords.check(firstWord)
+          ? ''
+          : ' '
+        : spaceBeforeCurrent > 2 || line[i].str.startsWith('—')
+          ? ' '
+          : '';
 
     if (isFootnoteSymbol(line[i].str)) {
       flattened.push({ kind: 'footnote reference', symbol: line[i].str, pageOfReferencedFootnote: pageNumber });

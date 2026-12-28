@@ -103,7 +103,7 @@ function Item({
       return <ResentmentsTable index={index!} />;
     case 'paragraph':
       return (
-        <Paragraph className={item.className} bigLetter={item.bigLetter ?? ''} space={item.space} index={index!}>
+        <Paragraph className={item.className} index={index!}>
           {renderBody(item.body)}
         </Paragraph>
       );

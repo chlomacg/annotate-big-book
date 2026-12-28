@@ -2,14 +2,10 @@ import { toGlobalIndex } from '@/lib/bookPositions';
 import { useChapterContext } from '@/lib/hooks/useChapterContext';
 
 export function Paragraph({
-  bigLetter,
-  space,
   className,
   index,
   children,
 }: {
-  bigLetter: string;
-  space: string;
   className?: string;
   index: number;
   children: React.ReactNode;
@@ -19,8 +15,6 @@ export function Paragraph({
 
   return (
     <p className={className ?? ''} data-global-index={globalIndex}>
-      {bigLetter}
-      {space}
       {children}
     </p>
   );

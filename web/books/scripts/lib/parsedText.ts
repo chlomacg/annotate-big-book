@@ -19,7 +19,6 @@ export type Footnote = {
 };
 export type Paragraph = {
   kind: 'paragraph';
-  bigLetter?: string;
   indentLevel: number;
   baseline?: number;
   singleLine: boolean;
@@ -76,8 +75,6 @@ export type SectionItemJson =
   | { kind: 'footnote'; symbol: string; pageIndex: number; body: ParagraphBody; wordCount: number }
   | {
       kind: 'paragraph';
-      bigLetter?: string;
-      space: string; // pre-computed: '' or ' '
       className: string; // pre-computed tailwind classes
       indentLevel: number;
       baseline?: number;
