@@ -167,6 +167,12 @@ export const appRouter = t.router({
     // postReply:
   },
 
+  user: {
+    getUser: publicProcedure.input(z.string()).query(async ({ input }) => {
+      return await db.selectFrom('user').where('id', '=', input).executeTakeFirst();
+    }),
+  },
+
   book: {
     setReadingProgress: authedProcedure
       .input(z.object({ chapterId: z.string(), paragraphIndexLastRead: z.int() }))

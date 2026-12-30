@@ -8,6 +8,11 @@ import { titleCase } from 'title-case';
 import isWord from 'is-word';
 const englishWords = isWord('american-english');
 
+// Compact, page-local word ranges keyed by the original PDF.js text item.
+let sourceWordIndexes = new WeakMap<TextItem, { start: number; end: number }>();
+const nextBodyWordIndexByPage = new Map<number, number>();
+let lastFlattenedPageIndex = -1;
+
 async function main() {
   const mode: string = process.argv[2];
   const dir = 'big-book-pdfs';
@@ -57,28 +62,28 @@ async function makeAllJson(directory: string, outfile: string) {
   const sections = results.flat();
   const bookJson: BookJson = { sections };
 
-  // Re-log the table-of-contents metadata exactly as before (development aid).
-  const titlesAndLinks = sections.map(({ title }) => {
-    const display = titleCase(title.toLowerCase())
-      .replace(/AA\.?/i, 'AA')
-      .replace(/\bi+\b/i, (c) => c.toUpperCase());
-    return { title: display, link: `#${makeTitleLink(display)}` };
-  });
-  console.log(titlesAndLinks);
+  // Re-log the table-of-contents metadata (development aid).
+  // const titlesAndLinks = sections.map(({ title }) => {
+  //   const display = titleCase(title.toLowerCase())
+  //     .replace(/AA\.?/i, 'AA')
+  //     .replace(/\bi+\b/i, (c) => c.toUpperCase());
+  //   return { title: display, link: `#${makeTitleLink(display)}` };
+  // });
+  // console.log(titlesAndLinks);
 
-  const titlesAndWordCounts = Object.fromEntries(
-    sections.map(({ title, cumulativeWordCounts }) => {
-      const display = titleCase(title.toLowerCase())
-        .replace(/AA\.?/i, 'AA')
-        .replace(/\bi+\b/i, (c) => c.toUpperCase());
-      return [makeTitleLink(display), cumulativeWordCounts] as [string, number[]];
-    }),
-  );
+  // const titlesAndWordCounts = Object.fromEntries(
+  //   sections.map(({ title, cumulativeWordCounts }) => {
+  //     const display = titleCase(title.toLowerCase())
+  //       .replace(/AA\.?/i, 'AA')
+  //       .replace(/\bi+\b/i, (c) => c.toUpperCase());
+  //     return [makeTitleLink(display), cumulativeWordCounts] as [string, number[]];
+  //   }),
+  // );
   // console.log(titlesAndWordCounts);
 
   console.log('Writing to:', path.resolve(outfile));
   try {
-    await writeFile(path.resolve(outfile), JSON.stringify(bookJson, null, 2), 'utf8');
+    await writeFile(path.resolve(outfile), JSON.stringify(bookJson), 'utf8');
   } catch (err) {
     console.error('Error writing to file', err);
   }
@@ -186,15 +191,28 @@ function makeTitleLink(title: string): string {
 }
 
 // Fully marks all line and item info
+function getBookPageNumber(file: string, pdfPageIndex: number): number {
+  // PDF filenames begin with the printed, one-indexed book page. Preface PDFs
+  // use an underscore prefix and are represented by negative page numbers.
+  const filename = path.basename(file);
+  const match = filename.match(/^(_?)(\d+)/);
+  if (!match) {
+    throw new Error(`Cannot determine book page number from PDF filename: ${filename}`);
+  }
+
+  const page = Number(match[2]) + pdfPageIndex;
+  return match[1] === '_' ? -page : page;
+}
+
 function makeMarkedLines(content: TextContent[], file: string): [BlockOf<MarkedLine>[], string[]] {
-  const textItems: BlockOf<TextItem>[] = content.flatMap((c, pageIndex) =>
+  const textItems: BlockOf<TextItem>[] = content.flatMap((c, pdfPageIndex) =>
     c.items
       .filter((item) => 'str' in item)
       .map((item, lineIndex) => ({
         item,
         position: positionOf(item),
         file,
-        pageIndex,
+        pageIndex: getBookPageNumber(file, pdfPageIndex),
         lineIndex,
       }))
       .sort((a, b) => {
@@ -264,6 +282,7 @@ import {
   type BookJson,
   type Footnote,
   type FootnoteReference,
+  type PageBreak,
   type ParagraphBody,
   type ParagraphBodyItem,
   type Parsed,
@@ -297,7 +316,11 @@ function convertToJsonSections(parsed: Parsed[], path: string): SectionJson[] {
   const onPage165 = path.split('/').at(-1)?.startsWith('165');
 
   const titleIndices = titles.map(([, i]) => i);
-  const titleNames = titles.map(([p]) => p.text);
+  const titleNames = titles.map(([p]) =>
+    titleCase(p.text.toLowerCase())
+      .replace(/AA\.?/i, 'AA')
+      .replace(/\bi+\b/i, (c) => c.toUpperCase()),
+  );
 
   const groupedByTitles = onPage165
     ? [{ title: 'Personal Stories', section: parsed }]
@@ -362,6 +385,7 @@ function countWords(body: ParagraphBody): number {
       switch (item.kind) {
         case 'footnote reference':
         case 'linebreak':
+        case 'pagebreak':
           return 0;
         case 'text':
           return item.text.split(/\s+/).length;
@@ -463,6 +487,11 @@ const titlesAlwaysPrinted: string[] = [
 ];
 
 function parseMarkedLines(lines: BlockOf<MarkedLine>[], italicFontNames: string[]): Parsed[] {
+  // Index only text that the parser actually emits as body content. Titles, chapter labels,
+  // page numbers, and other classified non-body lines never pass through this allocator.
+  sourceWordIndexes = new WeakMap<TextItem, { start: number; end: number }>();
+  nextBodyWordIndexByPage.clear();
+  lastFlattenedPageIndex = -1;
   type Context = {
     lineLastSeen?: BlockOf<MarkedLine>;
     blockCurrentlyIn?: Exclude<Parsed, Footnote>; // Usually gonna be a paragraph, could be a list
@@ -633,9 +662,7 @@ function parseMarkedLines(lines: BlockOf<MarkedLine>[], italicFontNames: string[
           console.error(
             `WARNING: Context empty in file ${line.file}, page ${line.pageIndex} but the following line is continuing a previous line:`,
           );
-          console.error(
-            `${flattenLine(line.item.contents, line.pageIndex, italicFontNames!).map((v) => (v.kind == 'text' ? v.text : v.kind == 'footnote reference' ? v.symbol : ''))}`,
-          );
+          console.error(`${line.item.contents.map(({ str }) => str).join(' ')}`);
           console.error('Skipping this line during parsing.');
         } else {
           const [numberStr] = line.item.number;
@@ -789,35 +816,61 @@ function joinLines(
   italicFontNames: string[],
   preserveLineBreak = false,
 ): ParagraphBodyItem[] {
-  const nextFlattened = flattenLine(nextLine.item.contents, nextLine.pageIndex, italicFontNames!);
-  const firstOfNextItalicized = nextFlattened[0].kind == 'text' && nextFlattened[0].style.italicized;
+  const nextFlattened = flattenLine(nextLine.item.contents, nextLine.pageIndex, italicFontNames) as unknown as (
+    ParagraphBodyItem | PageBreak
+  )[];
+  const pageBreaks = nextFlattened.filter((item) => item.kind === 'pagebreak') as PageBreak[];
+  const nextTextItems = nextFlattened.filter((item) => item.kind !== 'pagebreak') as (BodyText | FootnoteReference)[];
 
-  if (lastItem.kind !== 'text' || lastItem.style.italicized !== firstOfNextItalicized) {
-    const [firstOfNextFlattened, ...restFlattened] = nextFlattened;
-    if (firstOfNextFlattened.kind === 'text')
-      return [lastItem, { ...firstOfNextFlattened, spaceBefore: ' ' }, ...restFlattened];
-    else return [lastItem, ...nextFlattened];
+  // Keep page boundaries explicit, but still join a word split across pages.
+  // The text remains in separate ranges on either side of the pagebreak.
+  if (pageBreaks.length > 0) {
+    const continuation = nextLine.item.continuationOfPreviousLine;
+    let adjustedLastItem = lastItem;
+    let adjustedNextTextItems = nextTextItems;
+
+    if (continuation && lastItem.kind === 'text') {
+      adjustedLastItem = {
+        ...lastItem,
+        text: continuation === true ? lastItem.text.replace(/-?\s*$/, '') : lastItem.text.replace(/\s*$/, ''),
+      };
+    }
+
+    if (continuation && nextTextItems[0]?.kind === 'text') {
+      adjustedNextTextItems = [
+        { ...nextTextItems[0], text: nextTextItems[0].text.replace(/^\s+/, '') },
+        ...nextTextItems.slice(1),
+      ];
+    }
+
+    return [
+      adjustedLastItem,
+      ...(pageBreaks as unknown as ParagraphBodyItem[]),
+      ...(adjustedNextTextItems as ParagraphBodyItem[]),
+    ];
   }
 
-  let { text } = lastItem;
+  const firstOfNext = nextTextItems[0];
+  const firstOfNextItalicized = firstOfNext?.kind === 'text' && firstOfNext.style.italicized;
+  if (lastItem.kind !== 'text' || lastItem.style.italicized !== firstOfNextItalicized) {
+    const [first, ...rest] = nextTextItems;
+    if (first?.kind === 'text') return [lastItem, { ...first, spaceBefore: ' ' }, ...(rest as ParagraphBodyItem[])];
+    return [lastItem, ...(nextTextItems as ParagraphBodyItem[])];
+  }
 
+  let text = lastItem.text;
   const continuation = nextLine.item.continuationOfPreviousLine;
-
-  const firstElement = nextFlattened.at(0);
-  const afterFirstElement = nextFlattened.slice(1);
-
-  const [, firstWord, afterFirstWord] = firstElement?.['text' as keyof ParagraphBodyItem].match(
-    /^([\w\p{P}]+) *(.*)/u,
-  ) ?? ['', '', ''];
+  const firstElement = firstOfNext;
+  const afterFirstElement = nextTextItems.slice(1);
+  const [, firstWord, afterFirstWord] =
+    firstElement?.kind === 'text' ? (firstElement.text.match(/^([\w\p{P}]+) *(.*)/u) ?? ['', '', '']) : ['', '', ''];
 
   switch (continuation) {
     case true:
-      // remove hyphen, if present
-      text = text.replace(/-$/, '');
-      text = text.replace(/ *$/, '');
+      text = text.replace(/-$/, '').replace(/ *$/, '');
       break;
     case 'keep hyphen':
-      text += '-';
+      // The source hyphen is retained in lastItem.text.
       break;
     case false:
       if (text.length > 0) text += ' ';
@@ -827,27 +880,50 @@ function joinLines(
   const space = firstWord && afterFirstWord ? ' ' : '';
   const style = lastItem.style;
   const { spaceBefore } = lastItem;
+  const firstRange =
+    firstElement?.kind === 'text' ? (firstElement as BodyText & { wordRange?: [number, number] }) : undefined;
+  const lastRange = lastItem as BodyText & { wordRange?: [number, number] };
 
   if (preserveLineBreak) {
     if (continuation) {
       text += firstWord;
       return [
-        { kind: 'text', text, style, spaceBefore },
-        { kind: 'text', text: afterFirstWord, style, spaceBefore: ' ' },
-        ...afterFirstElement,
-      ];
-    } else {
-      const secondText = firstWord + space + afterFirstWord;
-      return [
-        { kind: 'text', text, style, spaceBefore },
-        { kind: 'text', text: secondText, style, spaceBefore: ' ' },
-        ...afterFirstElement,
+        {
+          ...lastItem,
+          text,
+          style,
+          spaceBefore,
+          wordRange: [
+            lastRange.wordRange?.[0] ?? firstRange?.wordRange?.[0] ?? 0,
+            firstRange?.wordRange?.[0] ?? lastRange.wordRange?.[1] ?? 0,
+          ],
+        } as BodyText,
+        {
+          ...(firstElement as BodyText),
+          text: afterFirstWord,
+          style,
+          spaceBefore: ' ',
+          wordRange: firstRange?.wordRange ? [firstRange.wordRange[0] + 1, firstRange.wordRange[1]] : undefined,
+        } as BodyText,
+        ...(afterFirstElement as ParagraphBodyItem[]),
       ];
     }
-  } else {
-    text += firstWord + space + afterFirstWord;
-    return [{ kind: 'text', text, style, spaceBefore }, ...afterFirstElement];
+    return [
+      lastItem,
+      { ...(firstElement as BodyText), text: firstWord + space + afterFirstWord, spaceBefore: ' ' },
+      ...(afterFirstElement as ParagraphBodyItem[]),
+    ];
   }
+
+  text += firstWord + space + afterFirstWord;
+  return [
+    {
+      ...lastItem,
+      text,
+      wordRange: [lastRange.wordRange?.[0] ?? 0, firstRange?.wordRange?.[1] ?? lastRange.wordRange?.[1] ?? 0],
+    } as BodyText,
+    ...(afterFirstElement as ParagraphBodyItem[]),
+  ];
 }
 
 function flattenLine(
@@ -857,7 +933,11 @@ function flattenLine(
   bigLetter = false,
 ): (BodyText | FootnoteReference)[] {
   let last: TextItem | undefined = undefined;
-  const flattened: (BodyText | FootnoteReference)[] = [];
+  const flattened: (BodyText | FootnoteReference | PageBreak)[] = [];
+  if (lastFlattenedPageIndex !== pageNumber) {
+    flattened.push({ kind: 'pagebreak', newPage: pageNumber });
+    lastFlattenedPageIndex = pageNumber;
+  }
   for (let i = 0; i < line.length; i++) {
     const { x } = positionOf(line[i]);
     const lastPosition = last && positionOf(last);
@@ -899,18 +979,35 @@ function flattenLine(
 
       const style = { italicized: currentIsItalic };
 
+      // Allocate indexes lazily, here, rather than while scanning the PDF. This function
+      // is only used for body text (paragraphs, centered text, lists, and footnotes), so
+      // headings, titles, chapter labels, and page numbers are excluded automatically.
+      let currentRange = sourceWordIndexes.get(line[i]);
+      if (!currentRange) {
+        const wordCount = line[i].str.match(/\S+/gu)?.length ?? 0;
+        if (wordCount > 0) {
+          const start = nextBodyWordIndexByPage.get(pageNumber) ?? 0;
+          currentRange = { start, end: start + wordCount - 1 };
+          sourceWordIndexes.set(line[i], currentRange);
+          nextBodyWordIndexByPage.set(pageNumber, currentRange.end + 1);
+        }
+      }
+      const previousRange = addLastStr ? (lastFlattened as BodyText & { wordRange?: [number, number] }) : undefined;
       flattened.push({
         kind: 'text',
         text,
         style,
         spaceBefore: addLastStr ? lastFlattened.spaceBefore : spaceToAdd,
-      });
+        ...(currentRange && {
+          wordRange: [previousRange?.wordRange?.[0] ?? currentRange.start, currentRange.end],
+        }),
+      } as BodyText);
     }
 
     last = line[i];
   }
 
-  return flattened;
+  return flattened as unknown as (BodyText | FootnoteReference)[];
 }
 
 const footnoteSymbols = ['*'];
@@ -1107,12 +1204,6 @@ function markBrokenWords(lines: BlockOf<MarkedLine>[]) {
     const lastWordInLastItem: string | undefined = lastItemOfLast.str.match(/\b([\w’]+) ?-?$/)?.at(1);
     const lastWordInLastItemIsWord: boolean = lastWordInLastItem != undefined && englishWords.check(lastWordInLastItem);
     const hyphenBetween: boolean = last != undefined && /-$/.test(lastItemOfLast.str);
-
-    // Remove hyphen if it exists, we will replace it later
-    if (hyphenBetween)
-      last.item.contents[last.item.contents.length - 1].str = last.item.contents[
-        last.item.contents.length - 1
-      ].str.slice(0, -1);
 
     const wordsNotInDictionary = ['Plattsburg', 'baffling'];
 

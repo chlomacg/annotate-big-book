@@ -43,6 +43,47 @@ export function countWords(chapterId: ChapterId, from: number, to: number) {
   return toCumulative - beforeFromCumulative;
 }
 
+import type { PortableTextBlock } from '@portabletext/types';
+import type { PortableTextObject } from '@portabletext/editor';
+
+type AnyPortableTextBlock = {
+  _type: string;
+  children?: unknown[];
+};
+
+function isEmptyTextBlock(block: AnyPortableTextBlock): boolean {
+  if (block._type !== 'block' || !Array.isArray(block.children)) {
+    return false; // Keep custom block objects (e.g., images, code blocks)
+  }
+
+  return block.children.every((child) => {
+    if (typeof child !== 'object' || child === null) return false;
+    const c = child as { _type?: unknown; text?: unknown };
+    return c._type === 'span' && (typeof c.text !== 'string' || c.text.trim() === '');
+  });
+}
+
+/**
+ * Removes leading and trailing empty text blocks (like `.trim()` for strings).
+ * Pass `removeAllEmpty = true` to also strip empty blocks in the middle.
+ */
+export function trimPortableTextBlocks<T extends AnyPortableTextBlock>(blocks: T[]): T[] {
+  if (!blocks?.length) return [];
+
+  let start = 0;
+  let end = blocks.length - 1;
+
+  while (start <= end && isEmptyTextBlock(blocks[start])) {
+    start++;
+  }
+
+  while (end >= start && isEmptyTextBlock(blocks[end])) {
+    end--;
+  }
+
+  return blocks.slice(start, end + 1);
+}
+
 export const titlesAndLinks: (
   | {
       title: string;

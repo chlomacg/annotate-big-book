@@ -13,12 +13,12 @@ const db = new Kysely<DB>({
 
 async function populateDataForDebugging(db: Kysely<DB>) {
   const chloe = {
-    id: '019c1b31-7ad1-7a6d-aafa-7d31aebd4547',
+    id: 'G6hNXbQZtYTt39SRvxFvzkMeMrGpi37T',
     handle: 'mushchlo',
     display: 'Chloe M',
   };
   const billW = {
-    id: '019c1b34-1c17-740e-a098-715574c67465',
+    id: 'b6qEHSoz6J3L6y6PbmSLgWl3k7Y5H8Ne',
     handle: 'simplebutnoteasy',
     display: 'Bill W',
   };

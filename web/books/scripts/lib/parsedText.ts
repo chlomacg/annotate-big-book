@@ -41,13 +41,15 @@ export type TombstoneDoggerel = {
 };
 
 export type ParagraphBody = ParagraphBodyItem[];
-export type ParagraphBodyItem = BodyText | FootnoteReference | LineBreak;
+export type ParagraphBodyItem = BodyText | FootnoteReference | LineBreak | PageBreak;
 export type LineBreak = { kind: 'linebreak' };
+export type PageBreak = { kind: 'pagebreak'; newPage: number };
 export type BodyText = {
   kind: 'text';
   text: string;
   style: Styles;
   spaceBefore: ' ' | '';
+  wordRange: [number, number];
 };
 export type FootnoteReference = {
   kind: 'footnote reference';

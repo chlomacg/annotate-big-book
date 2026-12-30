@@ -1,15 +1,16 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { EditorContext } from './components/EditorContext';
 import { Feed } from './components/Feed';
-import { authClient } from './lib/backend';
+import { authClient, queryClient, trpc } from './lib/backend';
 import { Button } from './components/ui/button';
 import { LoginDialog } from './components/LoginDialog';
 import { toast } from 'sonner';
-import { Editor } from './components/Editor';
 import { BigBookReader } from './components/BigBookReader';
-import ProfilePicture from './components/ProfilePicture';
 import { PromptLoginContext } from './lib/hooks/usePromptLogin';
+import { PostEditor } from './components/post-editor/PostEditor';
+import { useMutation } from '@tanstack/react-query';
+import type { PortableTextBlock } from '@portabletext/editor';
+import { trimPortableTextBlocks } from './lib/utils';
 
 function App() {
   const {
@@ -32,18 +33,42 @@ function App() {
       setLoginPrompted(true);
     };
 
+  const sendPostMutation = useMutation({
+    ...trpc.post.send.mutationOptions(),
+    onSuccess: async (postId?: string) => {
+      // Refresh feed
+      const queryKey = trpc.post.fetchMostRecent.queryKey();
+      await queryClient.invalidateQueries({ queryKey });
+
+      toast('Post sent!');
+    },
+    onError: async () => {
+      toast('Post not sent, something went wrong :(', {
+        position: 'top-center',
+        style: { color: 'oklch(63.7% 0.237 25.331)' },
+      });
+    },
+  });
+
   const promptLoginToPost = promptLogin({
     message: 'Please sign in to post',
     description: 'Your post will be waiting for you',
   });
 
-  const [editorKey, setEditorKey] = useState(0);
-  const resetEditor = useCallback(() => {
-    setEditorKey((k) => {
-      console.log(k);
-      return k + 1;
-    });
-  }, []);
+  const sendPost = (post: PortableTextBlock[]) => {
+    const trimmedPost = trimPortableTextBlocks(post);
+
+    if (trimmedPost.length === 0)
+      toast('Write a post before submitting', {
+        position: 'top-center',
+        style: { color: 'oklch(63.7% 0.237 25.331)' },
+      });
+    else if (user) sendPostMutation.mutate(post);
+    else {
+      localStorage.setItem('quote-post-draft', JSON.stringify(post));
+      promptLoginToPost();
+    }
+  };
 
   return (
     <BrowserRouter>
@@ -76,13 +101,8 @@ function App() {
                     Log in
                   </Button>
                 )}
-                <div className="py-4 divide-y-2 dark:divide-gray-400 w-90 md:w-130 flex flex-col">
-                  <div className="flex flex-row gap-2">
-                    {user?.image && <ProfilePicture userImage={user.image} />}
-                    <EditorContext key={editorKey}>
-                      <Editor session={sessionData} resetEditor={resetEditor} promptLogin={promptLoginToPost} />
-                    </EditorContext>
-                  </div>
+                <div className="py-8 divide-y-2 dark:divide-gray-400 mx-4 sm:w-lg md:w-2xl flex flex-col">
+                  <PostEditor sendPost={sendPost} />
                   <Feed promptLogin={promptLoginToPost} />
                 </div>
               </div>

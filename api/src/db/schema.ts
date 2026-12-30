@@ -51,23 +51,33 @@ export const kyselyMigrationLock = pgTable('kysely_migration_lock', {
   isLocked: integer('is_locked').default(0).notNull(),
 });
 
-export const post = pgTable('post', {
-  id: uuid()
-    .default(sql`uuidv7()`)
-    .primaryKey()
-    .notNull(),
-  authorId: uuid('author_id').notNull(),
-  authorHandle: varchar('author_handle', { length: 24 }).notNull(),
-  authorDisplayName: varchar('author_display_name', { length: 40 }).notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
-    .default(sql`CURRENT_TIMESTAMP`)
-    .notNull(),
-  content: jsonb().notNull(),
-  replies: uuid()
-    .array()
-    .default(sql`ARRAY[]::uuid[]`)
-    .notNull(),
-});
+export const post = pgTable(
+  'post',
+  {
+    id: uuid()
+      .default(sql`uuidv7()`)
+      .primaryKey()
+      .notNull(),
+    authorId: text('author_id').notNull(),
+    authorHandle: varchar('author_handle', { length: 24 }).notNull(),
+    authorDisplayName: varchar('author_display_name', { length: 40 }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    content: jsonb().notNull(),
+    replies: uuid()
+      .array()
+      .default(sql`ARRAY[]::uuid[]`)
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.authorId],
+      foreignColumns: [user.id],
+      name: 'post_userid_fkey',
+    }),
+  ],
+);
 
 export const session = pgTable(
   'session',
@@ -150,7 +160,7 @@ export const like = pgTable(
   'like',
   {
     postId: uuid('post_id').notNull(),
-    likerId: uuid('liker_id').notNull(),
+    likerId: text('liker_id').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }),
   },
   (table) => [
@@ -158,6 +168,11 @@ export const like = pgTable(
       columns: [table.postId],
       foreignColumns: [post.id],
       name: 'like_post_id_fkey',
+    }),
+    foreignKey({
+      columns: [table.likerId],
+      foreignColumns: [user.id],
+      name: 'like_user_id_fkey',
     }),
     primaryKey({ columns: [table.postId, table.likerId], name: 'like_pkey' }),
   ],
@@ -167,7 +182,7 @@ export const repost = pgTable(
   'repost',
   {
     postId: uuid('post_id').notNull(),
-    reposterId: uuid('reposter_id').notNull(),
+    reposterId: text('reposter_id').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .default(sql`CURRENT_TIMESTAMP`)
       .notNull(),
@@ -177,6 +192,11 @@ export const repost = pgTable(
       columns: [table.postId],
       foreignColumns: [post.id],
       name: 'repost_post_id_fkey',
+    }),
+    foreignKey({
+      columns: [table.reposterId],
+      foreignColumns: [user.id],
+      name: 'repost_user_id_fkey',
     }),
     primaryKey({ columns: [table.reposterId, table.postId], name: 'repost_pkey' }),
   ],

@@ -1,0 +1,112 @@
+/**
+ * Server-side check for submitted posts. No React or browser code, so it runs anywhere.
+ *
+ * It never copies client data wholesale: the returned post is rebuilt field by field,
+ * and all quote text and citations come from the server's own copy of the books.
+ */
+import type { Book } from './bookModel';
+import { LIMITS } from './limits';
+import { QUOTE_TYPE } from './post';
+import { condense, normalizeRanges, parseRanges, serializeRanges } from './quote';
+
+export type VerifiedSpan = { _type: 'span'; _key: string; text: string; marks: string[] };
+export type VerifiedBlock =
+  | { _type: 'block'; _key: string; style: string; markDefs: never[]; children: VerifiedSpan[] }
+  | {
+      _type: typeof QUOTE_TYPE;
+      _key: string;
+      bookId: string;
+      chapterId: string;
+      ranges: string;
+      text: string;
+      runs: { text: string; italic: boolean }[];
+      pageLabel: string;
+      citation: string;
+    };
+export type VerifiedPost = { title: string; body: VerifiedBlock[] };
+export type Result = { ok: true; post: VerifiedPost } | { ok: false; error: string };
+
+const STYLES = ['normal', 'h2'];
+const MARKS = ['strong', 'em'];
+
+class Invalid extends Error {}
+function check(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new Invalid(message);
+}
+
+type Obj = Record<string, unknown>;
+const isObject = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isKey = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{1,64}$/.test(v);
+
+function verifyQuote(books: Book[], block: Obj, _key: string): VerifiedBlock {
+  const book = books.find((b) => b.id === block.bookId);
+  check(book, 'unknown book');
+  const chapter = book.chapters.find((c) => c.id === block.chapterId);
+  check(chapter, 'unknown chapter');
+
+  const { ranges } = block;
+  check(typeof ranges === 'string' && ranges.length <= LIMITS.passagesPerQuote * 20, 'bad ranges');
+  const parsed = parseRanges(ranges);
+  check(parsed.length > 0 && parsed.length <= LIMITS.passagesPerQuote, 'wrong number of passages');
+  // Must be exactly what the picker produces: in bounds, ordered, merged, nothing extra.
+  check(serializeRanges(normalizeRanges(parsed, chapter)) === ranges, 'ranges are not valid for this chapter');
+  const words = parsed.reduce((sum, [a, b]) => sum + b - a + 1, 0);
+  check(words <= LIMITS.wordsPerQuote, 'quote is too long');
+
+  const { text, runs, pageLabel, citation } = condense(book, chapter, parsed);
+  return { _type: QUOTE_TYPE, _key, bookId: book.id, chapterId: chapter.id, ranges, text, runs, pageLabel, citation };
+}
+
+/** `books` should be built once at server start; each call is then cheap. */
+export function verifyPost(books: Book[], input: unknown): Result {
+  try {
+    check(isObject(input), 'post must be an object');
+    const { title, body } = input;
+    check(typeof title === 'string' && title.length <= LIMITS.titleLength, 'bad title');
+    check(Array.isArray(body) && body.length <= LIMITS.blocks, 'bad body');
+
+    const keys = new Set<string>();
+    let textLength = 0;
+    let quotes = 0;
+
+    const verified = body.map((block): VerifiedBlock => {
+      check(isObject(block), 'bad block');
+      const { _type, _key } = block;
+      check(isKey(_key) && !keys.has(_key), 'bad or duplicate key');
+      keys.add(_key);
+
+      if (_type === QUOTE_TYPE) {
+        check(++quotes <= LIMITS.quotes, 'too many quotes');
+        return verifyQuote(books, block, _key);
+      }
+
+      check(_type === 'block', 'block type not allowed');
+      const { style, children, markDefs, listItem } = block;
+      check(typeof style === 'string' && STYLES.includes(style), 'style not allowed');
+      check(listItem === undefined, 'lists not allowed');
+      check(markDefs === undefined || (Array.isArray(markDefs) && markDefs.length === 0), 'annotations not allowed');
+      check(Array.isArray(children) && children.length <= LIMITS.spansPerBlock, 'bad block children');
+
+      return {
+        _type: 'block',
+        _key,
+        style,
+        markDefs: [],
+        children: children.map((span): VerifiedSpan => {
+          check(isObject(span) && span._type === 'span' && isKey(span._key), 'bad span');
+          const { text, marks = [] } = span;
+          check(typeof text === 'string', 'bad span text');
+          textLength += text.length;
+          check(textLength <= LIMITS.textLength, 'post is too long');
+          check(Array.isArray(marks) && marks.length <= MARKS.length && marks.every((m) => MARKS.includes(m)), 'mark not allowed');
+          return { _type: 'span', _key: span._key, text, marks: [...marks] as string[] };
+        }),
+      };
+    });
+
+    return { ok: true, post: { title, body: verified } };
+  } catch (error) {
+    if (error instanceof Invalid) return { ok: false, error: error.message };
+    throw error;
+  }
+}
