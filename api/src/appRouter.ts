@@ -27,12 +27,32 @@ export async function createContext({ req, res }: CreateExpressContextOptions) {
 type Context = Awaited<ReturnType<typeof createContext>>;
 const t = initTRPC.context<Context>().create({
   transformer: superjson,
+  errorFormatter({ shape, error }) {
+    // Unexpected failures can carry database details: keep those in the server log only.
+    if (error.code === 'INTERNAL_SERVER_ERROR') {
+      return {
+        ...shape,
+        message: 'The server hit an unexpected problem (500). Try again in a moment.',
+        data: { ...shape.data, stack: undefined },
+      };
+    }
+    if (error.cause instanceof z.ZodError) {
+      const problems = error.cause.issues.map((i) => `${i.path.join('.') || 'input'}: ${i.message}`);
+      return { ...shape, message: `The request was invalid. ${problems.join('; ')}` };
+    }
+    return shape;
+  },
 });
+
+const ONBOARDING_REQUIRED = 'Finish setting up your profile before doing that.';
+const SIGN_IN_REQUIRED = 'You’re not signed in, or your session has ended. Sign in and try again.';
+const ALREADY_ONBOARDED = 'Your profile is already set up.';
+const NO_SUCH_POST = 'That post doesn’t exist or is no longer visible.';
 
 // Signed-out visitors and onboarded users. Signed-in users who haven't finished onboarding are refused.
 export const publicProcedure = t.procedure.use(async function isNotMidOnboarding(opts) {
   if (opts.ctx.user && !opts.ctx.user.onboarded) {
-    throw new TRPCError({ code: 'FORBIDDEN', message: 'ONBOARDING_REQUIRED' });
+    throw new TRPCError({ code: 'FORBIDDEN', message: ONBOARDING_REQUIRED });
   }
   return opts.next();
 });
@@ -42,11 +62,11 @@ export const authedProcedure = publicProcedure.use(async function isAuthed(opts)
   const { user } = opts.ctx;
   // `ctx.user` is nullable
   if (!user) {
-    throw new TRPCError({ code: 'UNAUTHORIZED' });
+    throw new TRPCError({ code: 'UNAUTHORIZED', message: SIGN_IN_REQUIRED });
   }
   const { username } = user;
   if (!username) {
-    throw new TRPCError({ code: 'FORBIDDEN', message: 'ONBOARDING_REQUIRED' });
+    throw new TRPCError({ code: 'FORBIDDEN', message: ONBOARDING_REQUIRED });
   }
 
   return opts.next({
@@ -60,10 +80,10 @@ export const authedProcedure = publicProcedure.use(async function isAuthed(opts)
 const onboardingProcedure = t.procedure.use(async function needsOnboarding(opts) {
   const { user } = opts.ctx;
   if (!user) {
-    throw new TRPCError({ code: 'UNAUTHORIZED' });
+    throw new TRPCError({ code: 'UNAUTHORIZED', message: SIGN_IN_REQUIRED });
   }
   if (user.onboarded) {
-    throw new TRPCError({ code: 'CONFLICT', message: 'ALREADY_ONBOARDED' });
+    throw new TRPCError({ code: 'CONFLICT', message: ALREADY_ONBOARDED });
   }
 
   return opts.next({ ctx: { user } });
@@ -97,6 +117,11 @@ const visiblePosts = () =>
     // Onboarded users always have a handle (database check constraint).
     .$narrowType<{ author_handle: string }>();
 
+async function requirePost(id: string) {
+  const post = await visiblePosts().where('post.id', '=', id).executeTakeFirst();
+  if (!post) throw new TRPCError({ code: 'NOT_FOUND', message: NO_SUCH_POST });
+}
+
 type StoredPost = Awaited<ReturnType<ReturnType<typeof visiblePosts>['execute']>>[number];
 type FeedPost = Simplify<ChangeFieldIn<StoredPost, 'content', PortableTextBlock[]>>;
 
@@ -110,7 +135,7 @@ async function createPost(
   if (!checked.ok) throw new TRPCError({ code: 'BAD_REQUEST', message: checked.error });
   const { body } = checked.post;
   if (!body.some((b) => b._type === QUOTE_TYPE || b.children.some((span) => span.text.trim()))) {
-    throw new TRPCError({ code: 'BAD_REQUEST', message: 'post is empty' });
+    throw new TRPCError({ code: 'BAD_REQUEST', message: 'Your post is empty. Write something or add a quote first.' });
   }
 
   const stored = await db
@@ -123,9 +148,9 @@ async function createPost(
       author_handle: author.username,
     })
     .returning('id')
-    .executeTakeFirst();
+    .executeTakeFirstOrThrow();
 
-  return stored?.id;
+  return stored.id;
 }
 
 export const appRouter = t.router({
@@ -197,8 +222,7 @@ export const appRouter = t.router({
     reply: authedProcedure
       .input(z.object({ parentId: z.uuidv7(), body: portableTextValidator }))
       .mutation(async ({ input, ctx }) => {
-        const parent = await visiblePosts().where('post.id', '=', input.parentId).executeTakeFirst();
-        if (!parent) throw new TRPCError({ code: 'NOT_FOUND' });
+        await requirePost(input.parentId);
         return createPost(ctx.user, input.body, input.parentId);
       }),
     setLikeOnPost: authedProcedure
@@ -211,6 +235,7 @@ export const appRouter = t.router({
       .mutation(async (opts) => {
         const { postId: post_id, likeState: liked } = opts.input;
         const liker_id = opts.ctx.user.id;
+        await requirePost(post_id);
 
         if (liked) {
           await db
@@ -236,6 +261,7 @@ export const appRouter = t.router({
       .mutation(async (opts) => {
         const { postId: post_id, repostState: reposted } = opts.input;
         const reposter_id = opts.ctx.user.id;
+        await requirePost(post_id);
 
         if (reposted) {
           await db
@@ -297,7 +323,7 @@ export const appRouter = t.router({
             .where('id', '=', ctx.user.id)
             .where('onboarded', '=', false)
             .executeTakeFirstOrThrow();
-          if (numUpdatedRows === 0n) throw new TRPCError({ code: 'CONFLICT', message: 'ALREADY_ONBOARDED' });
+          if (numUpdatedRows === 0n) throw new TRPCError({ code: 'CONFLICT', message: ALREADY_ONBOARDED });
         } catch (error) {
           if (isHandleCollision(error)) {
             return { ok: false as const, errors: { handle: HANDLE_TAKEN, displayName: undefined } };

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { authClient, trpc } from '@/lib/backend';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Field } from '@/components/ui/Field';
+import { describeError } from '@/lib/errors';
+import { signOut } from '@/lib/auth';
 import ProfilePicture from '../ProfilePicture';
 import {
   DISPLAY_NAME_MAX,
@@ -35,20 +37,22 @@ export function OnboardingPage() {
   const availability = useQuery(
     trpc.onboarding.checkHandle.queryOptions(settledHandle, {
       enabled: settledHandle === handle && parseHandle(settledHandle).ok,
+      meta: { inline: true },
     }),
   );
   const availabilityIsCurrent = settledHandle === handle && parsedHandle.ok;
 
   const complete = useMutation({
     ...trpc.onboarding.complete.mutationOptions(),
+    meta: { inline: true },
     onSuccess: (result) => {
       if (result.ok) goToFeed();
       else setErrors(result.errors);
     },
     onError: (error) => {
       // Finished in another tab.
-      if (error.message === 'ALREADY_ONBOARDED') goToFeed();
-      else setErrors({ form: 'Something went wrong. Please try again.' });
+      if (error.data?.code === 'CONFLICT') goToFeed();
+      else setErrors({ form: `Your profile wasn’t saved. ${describeError(error)}` });
     },
   });
   // Stays true after success so the form can't be sent twice while the feed loads.
@@ -71,7 +75,12 @@ export function OnboardingPage() {
   };
 
   const handleError =
-    errors.handle ?? (availabilityIsCurrent && availability.data?.error ? availability.data.error : undefined);
+    errors.handle ??
+    (availabilityIsCurrent
+      ? availability.error
+        ? `Couldn’t check whether this handle is free. ${describeError(availability.error)}`
+        : availability.data?.error
+      : undefined);
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-6 px-4 py-10 font-sans antialiased">
@@ -84,9 +93,13 @@ export function OnboardingPage() {
       </header>
 
       <form onSubmit={submit} noValidate>
-        <FieldGroup>
-          <Field data-invalid={!!handleError}>
-            <FieldLabel htmlFor="handle">Handle</FieldLabel>
+        <div className="flex flex-col gap-7">
+          <Field
+            id="handle"
+            label="Handle"
+            error={handleError}
+            help={`Your public, unique identifier. ${HANDLE_MIN}–${HANDLE_MAX} letters, numbers or underscores.`}
+          >
             <Input
               id="handle"
               value={handle}
@@ -101,23 +114,20 @@ export function OnboardingPage() {
               aria-invalid={!!handleError}
               aria-describedby="handle-help"
             />
-            <FieldDescription id="handle-help">
-              Your public, unique identifier. {HANDLE_MIN}–{HANDLE_MAX} letters, numbers or underscores.
-            </FieldDescription>
-            {handleError ? (
-              <FieldError>{handleError}</FieldError>
-            ) : (
-              parsedHandle.ok && (
-                <p className="text-sm" aria-live="polite">
-                  You’ll be <strong>@{parsedHandle.value}</strong>
-                  {availabilityIsCurrent && availability.data?.available && ' · available'}
-                </p>
-              )
+            {!handleError && parsedHandle.ok && (
+              <p className="text-sm" aria-live="polite">
+                You’ll be <strong>@{parsedHandle.value}</strong>
+                {availabilityIsCurrent && availability.data?.available && ' · available'}
+              </p>
             )}
           </Field>
 
-          <Field data-invalid={!!errors.displayName}>
-            <FieldLabel htmlFor="display-name">Display name</FieldLabel>
+          <Field
+            id="display-name"
+            label="Display name"
+            error={errors.displayName}
+            help={`Shown to other people. A pseudonym is encouraged. Up to ${DISPLAY_NAME_MAX} characters.`}
+          >
             <Input
               id="display-name"
               value={displayName}
@@ -129,24 +139,24 @@ export function OnboardingPage() {
               aria-invalid={!!errors.displayName}
               aria-describedby="display-name-help"
             />
-            <FieldDescription id="display-name-help">
-              Shown to other people. A pseudonym is encouraged. Up to {DISPLAY_NAME_MAX} characters.
-            </FieldDescription>
-            {errors.displayName && <FieldError>{errors.displayName}</FieldError>}
           </Field>
 
-          {errors.form && <FieldError>{errors.form}</FieldError>}
+          {errors.form && (
+            <p role="alert" className="text-sm text-destructive">
+              {errors.form}
+            </p>
+          )}
 
           <Button type="submit" disabled={submitting}>
             {submitting ? 'Saving…' : 'Continue'}
           </Button>
-        </FieldGroup>
+        </div>
       </form>
 
       <button
         type="button"
         className="cursor-pointer self-center text-sm text-muted-foreground underline"
-        onClick={() => authClient.signOut()}
+        onClick={signOut}
       >
         Sign out
       </button>

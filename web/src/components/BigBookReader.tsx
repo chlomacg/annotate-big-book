@@ -5,25 +5,32 @@ import { type Settings } from './table-of-contents/ReaderSettingsMenu';
 import { LoginDialog } from './LoginDialog';
 import { PromptLoginContext } from '@/lib/hooks/usePromptLogin';
 import { BookProgressProvider } from '@/lib/hooks/BookProgressProvider';
+import { toast } from './ui/toast';
 import { ReaderNavbar } from './ReaderNavbar';
+
+const DEFAULT_SETTINGS: Settings = { font: 'font-serif', fontSize: 'text-lg', justifyText: true };
+
+function loadSettings(): Settings {
+  try {
+    const saved = localStorage.getItem('settings');
+    return saved ? JSON.parse(saved) : DEFAULT_SETTINGS;
+  } catch {
+    toast.error('Your saved reader settings couldn’t be read, so the defaults are in use.');
+    return DEFAULT_SETTINGS;
+  }
+}
 
 export function BigBookReader() {
   const contentRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const [settings, saveSettings] = useState<Settings>(() => {
-    const saved = localStorage.getItem('settings');
-
-    return saved
-      ? JSON.parse(saved)
-      : {
-          font: 'font-serif',
-          fontSize: 'text-lg',
-          justifyText: true,
-        };
-  });
+  const [settings, saveSettings] = useState<Settings>(loadSettings);
   useEffect(() => {
-    localStorage.setItem('settings', JSON.stringify(settings));
+    try {
+      localStorage.setItem('settings', JSON.stringify(settings));
+    } catch {
+      toast.error('Your reader settings couldn’t be saved: this browser is blocking or out of storage.');
+    }
   }, [settings]);
 
   const [loginPrompted, setLoginPrompted] = useState(false);

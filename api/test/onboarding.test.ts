@@ -80,7 +80,7 @@ describe('Google sign-in', () => {
   it('reuses an incomplete account on the next sign-in', async () => {
     await signInWithGoogle('one');
     const { cookie } = await signInWithGoogle('one');
-    await expect((await callerFor(cookie)).post.fetchMostRecent(10)).rejects.toThrow('ONBOARDING_REQUIRED');
+    await expect((await callerFor(cookie)).post.fetchMostRecent(10)).rejects.toThrow('Finish setting up your profile');
     expect(await db.selectFrom('user').selectAll().execute()).toHaveLength(1);
     expect(await db.selectFrom('account').selectAll().execute()).toHaveLength(1);
   });
@@ -114,12 +114,12 @@ describe('access before onboarding', () => {
       () => caller.book.getAllReadingProgress(),
       () => caller.book.getMostRecentlyReadChapter(),
     ];
-    for (const call of calls) await expect(call()).rejects.toThrow('ONBOARDING_REQUIRED');
+    for (const call of calls) await expect(call()).rejects.toThrow('Finish setting up your profile');
   });
 
   it('rejects onboarding from signed-out visitors', async () => {
     const caller = await callerFor();
-    await expect(caller.onboarding.complete({ handle: 'pseud', displayName: 'P' })).rejects.toThrow('UNAUTHORIZED');
+    await expect(caller.onboarding.complete({ handle: 'pseud', displayName: 'P' })).rejects.toThrow('not signed in');
   });
 
   it('has no generic profile update endpoint', async () => {
@@ -165,7 +165,7 @@ describe('completing onboarding', () => {
     const { cookie } = await signInWithGoogle('one');
     await (await callerFor(cookie)).onboarding.complete({ handle: 'pseud', displayName: 'P' });
     const caller = await callerFor(cookie);
-    await expect(caller.onboarding.complete({ handle: 'other', displayName: 'Q' })).rejects.toThrow('ALREADY');
+    await expect(caller.onboarding.complete({ handle: 'other', displayName: 'Q' })).rejects.toThrow('already set up');
   });
 
   it('rejects a taken handle regardless of case', async () => {

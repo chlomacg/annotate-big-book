@@ -44,6 +44,7 @@ export function BookProgressProvider({
   const { data } = useQuery(
     trpc.book.getAllReadingProgress.queryOptions(undefined, {
       staleTime: Infinity,
+      meta: { action: 'Couldn’t load your reading progress' },
       enabled: userId !== undefined,
     }),
   );
@@ -51,6 +52,7 @@ export function BookProgressProvider({
 
   const { mutate } = useMutation({
     ...trpc.book.setReadingProgress.mutationOptions(),
+    meta: { action: 'Your reading progress wasn’t saved' },
     scope: { id: 'reading-progress-book' },
     onSuccess: (_, mutationInput) => {
       const now = new Date();

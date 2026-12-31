@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { Feed } from './components/Feed';
 import { authClient, queryClient, trpc } from './lib/backend';
-import { Button } from './components/ui/button';
+import { Button } from './components/ui/Button';
 import { LoginDialog } from './components/LoginDialog';
-import { toast } from 'sonner';
+import { toast } from './components/ui/toast';
+import { SessionErrors } from './components/SessionErrors';
+import { signOut } from './lib/auth';
 import { BigBookReader } from './components/BigBookReader';
 import { PromptLoginContext } from './lib/hooks/usePromptLogin';
 import { PostEditor } from './components/post-editor/PostEditor';
@@ -39,18 +41,13 @@ function App() {
 
   const sendPostMutation = useMutation({
     ...trpc.post.send.mutationOptions(),
+    meta: { action: 'Your post wasn’t sent, but your draft is saved' },
     onSuccess: async (postId?: string) => {
       // Refresh feed
       const queryKey = trpc.post.fetchMostRecent.queryKey();
       await queryClient.invalidateQueries({ queryKey });
 
       toast('Post sent!');
-    },
-    onError: async () => {
-      toast('Post not sent, something went wrong :(', {
-        position: 'top-center',
-        style: { color: 'oklch(63.7% 0.237 25.331)' },
-      });
     },
   });
 
@@ -62,10 +59,7 @@ function App() {
   /** Resolves to true once the post is saved. */
   const sendPost = async (post: PortableTextBlock[]) => {
     if (trimPortableTextBlocks(post).length === 0) {
-      toast('Write a post before submitting', {
-        position: 'top-center',
-        style: { color: 'oklch(63.7% 0.237 25.331)' },
-      });
+      toast.error('Your post is empty. Write something or add a quote first.');
       return false;
     }
     if (!user) {
@@ -74,12 +68,13 @@ function App() {
     }
     return sendPostMutation.mutateAsync(post).then(
       () => true,
-      () => false, // `onError` above tells the user
+      () => false, // already reported by the query client
     );
   };
 
   return (
     <BrowserRouter>
+      <SessionErrors />
       <OnboardingGate>
         <Routes>
           <Route path={ONBOARDING_PATH} element={<OnboardingPage />} />
@@ -97,15 +92,7 @@ function App() {
                     callbackURL={`${window.location.origin}/social`}
                   />
                   {session && user ? (
-                    <ProfileMenu
-                      userId={user.id}
-                      name={user.name}
-                      handle={user.username ?? ''}
-                      onLogOut={() => {
-                        authClient.signOut();
-                        toast('Signed out', { position: 'top-right' });
-                      }}
-                    />
+                    <ProfileMenu userId={user.id} name={user.name} handle={user.username ?? ''} onLogOut={signOut} />
                   ) : (
                     <Button
                       className="absolute top-0 right-0 m-4"
@@ -128,6 +115,18 @@ function App() {
                   </div>
                 </div>
               </PromptLoginContext>
+            }
+          />
+          <Route
+            path="*"
+            element={
+              <main className="mx-auto flex max-w-md flex-col gap-3 px-4 py-16 font-sans">
+                <h1 className="text-xl font-bold">Page not found</h1>
+                <p>There’s no page at this address.</p>
+                <a href="/" className="underline">
+                  Go to the reader
+                </a>
+              </main>
             }
           />
         </Routes>

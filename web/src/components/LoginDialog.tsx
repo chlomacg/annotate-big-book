@@ -1,5 +1,6 @@
 import { authClient } from '@/lib/backend';
-import { MinimalDialog } from './my-ui/Dialog';
+import { MinimalDialog } from './ui/Dialog';
+import { toast } from './ui/toast';
 import { ONBOARDING_PATH } from '../../../api/src/shared/routing';
 
 export function LoginDialog({
@@ -14,11 +15,15 @@ export function LoginDialog({
   callbackURL?: string;
 }) {
   const signIn = async () => {
-    await authClient.signIn.social({
-      provider: 'google',
-      callbackURL,
-      newUserCallbackURL: new URL(ONBOARDING_PATH, callbackURL).href,
-    });
+    const { error } = await authClient.signIn
+      .social({
+        provider: 'google',
+        callbackURL,
+        newUserCallbackURL: new URL(ONBOARDING_PATH, callbackURL).href,
+        errorCallbackURL: callbackURL,
+      })
+      .catch((error: Error) => ({ error }));
+    if (error) toast.error(`Couldn’t start Google sign-in: ${error.message || 'the server can’t be reached'}.`);
   };
   return (
     <MinimalDialog open={loginPrompted} onClose={() => setLoginPrompted(false)} title={prompt.message}>

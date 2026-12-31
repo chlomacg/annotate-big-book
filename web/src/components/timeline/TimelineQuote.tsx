@@ -10,7 +10,11 @@ export function TimelineQuote({ value }: { value: QuoteRef }) {
   const quote = resolveQuote(books, value);
 
   if (!quote) {
-    return <p className="my-3 text-sm text-muted-foreground">This quote’s source is unavailable.</p>;
+    return (
+      <p className="my-3 text-sm text-muted-foreground">
+        This quote can’t be shown: it points to text that isn’t in this copy of the book.
+      </p>
+    );
   }
 
   return (

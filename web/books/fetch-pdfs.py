@@ -11,7 +11,12 @@ with open("pdf-list", 'r') as f:
                 href = line
             else:
                 name = f"{line}.pdf"
-                pdf = requests.get(f"https://www.aa.org/{href}")
+                url = f"https://www.aa.org/{href}"
+                try:
+                    pdf = requests.get(url, timeout=60)
+                    pdf.raise_for_status()
+                except requests.RequestException as error:
+                    raise SystemExit(f"Could not download '{line}' from {url}: {error}")
                 with open(name, 'wb') as wfd:
                     print(name)
                     for chunk in pdf.iter_content(chunk_size=128):

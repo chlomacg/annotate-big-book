@@ -1,6 +1,6 @@
 import { shallowEqual, fontSizes, type Setter, fontOptions } from '@/lib/utils';
-import { Toggle } from '../my-ui/Toggle';
-import { StepperSlider } from '../my-ui/StepperSlider';
+import { Toggle } from '../ui/Toggle';
+import { StepperSlider } from '../ui/StepperSlider';
 
 export function ReaderSettingsMenu({
   menuOpen,

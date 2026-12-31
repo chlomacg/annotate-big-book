@@ -1,10 +1,4 @@
-import { clsx, type ClassValue } from 'clsx';
 import { isValidElement, type ReactNode } from 'react';
-import { twMerge } from 'tailwind-merge';
-
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}
 
 export function shallowEqual<T extends Record<string, unknown>>(a: T, b: T): boolean {
   if (Object.is(a, b)) return true;

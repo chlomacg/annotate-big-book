@@ -13,13 +13,28 @@ export function InteractionButtons({
   onReply?: () => void;
 }) {
   const signedIn = !!authClient.useSession().data;
-  const mine = useQuery(trpc.post.interactions.byUser.queryOptions(postId, { enabled: signedIn }));
-  const stats = useQuery(trpc.post.interactions.getStats.queryOptions(postId));
+  const mine = useQuery(
+    trpc.post.interactions.byUser.queryOptions(postId, {
+      enabled: signedIn,
+      meta: { action: 'Couldn’t load your likes and reposts' },
+    }),
+  );
+  const stats = useQuery(
+    trpc.post.interactions.getStats.queryOptions(postId, { meta: { action: 'Couldn’t load reply counts' } }),
+  );
 
   // Returned so the mutation stays pending until the fresh state has arrived.
   const refresh = () => queryClient.invalidateQueries({ queryKey: trpc.post.interactions.byUser.queryKey(postId) });
-  const like = useMutation({ ...trpc.post.setLikeOnPost.mutationOptions(), onSuccess: refresh });
-  const repost = useMutation({ ...trpc.post.setRepost.mutationOptions(), onSuccess: refresh });
+  const like = useMutation({
+    ...trpc.post.setLikeOnPost.mutationOptions(),
+    meta: { action: 'Your like wasn’t saved' },
+    onSuccess: refresh,
+  });
+  const repost = useMutation({
+    ...trpc.post.setRepost.mutationOptions(),
+    meta: { action: 'Your repost wasn’t saved' },
+    onSuccess: refresh,
+  });
 
   const liked = signedIn && (like.isPending ? like.variables.likeState : !!mine.data?.liked);
   const reposted = signedIn && (repost.isPending ? repost.variables.repostState : !!mine.data?.reposted);

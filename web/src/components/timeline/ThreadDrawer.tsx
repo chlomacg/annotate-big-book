@@ -7,6 +7,9 @@ import { trimPortableTextBlocks } from '@/lib/utils';
 import { Post, type PostData } from '../Post';
 import { InteractionButtons } from '../PostInteractionButtons';
 import { PostEditor } from '../post-editor/PostEditor';
+import { PostSkeletons } from '../PostSkeleton';
+import { LoadError } from '../LoadError';
+import { describeError } from '@/lib/errors';
 
 /** A bottom drawer with one post, a reply editor and the replies. Replies can be opened in turn. */
 export function ThreadDrawer({
@@ -42,7 +45,7 @@ export function ThreadDrawer({
       onClose={(e) => e.target === e.currentTarget && onClose()}
       onClick={(e) => e.target === e.currentTarget && onClose()}
       aria-label="Replies"
-      className="mx-auto mt-auto mb-0 h-[90dvh] max-h-none w-full max-w-2xl overflow-hidden rounded-t-2xl border border-border bg-background p-0 text-foreground shadow-2xl backdrop:bg-black/50 open:animate-in open:slide-in-from-bottom"
+      className="mx-auto mt-auto mb-0 h-[90dvh] max-h-none w-full max-w-2xl overflow-hidden rounded-t-2xl border border-border bg-background p-0 text-foreground shadow-2xl backdrop:bg-black/50 open:animate-slide-up motion-reduce:animate-none"
     >
       <div className="flex h-full flex-col">
         <header className="flex items-center gap-2 border-b border-border px-3 py-2">
@@ -82,19 +85,19 @@ function Thread({
   openReply: (reply: PostData) => void;
 }) {
   const [error, setError] = useState('');
-  const replies = useQuery(trpc.post.fetchReplies.queryOptions(post.id));
-  const reply = useMutation(trpc.post.reply.mutationOptions());
+  const replies = useQuery(trpc.post.fetchReplies.queryOptions(post.id, { meta: { inline: true } }));
+  const reply = useMutation(trpc.post.reply.mutationOptions({ meta: { inline: true } }));
 
   const sendReply = async (body: PortableTextBlock[]) => {
     setError('');
     if (trimPortableTextBlocks(body).length === 0) {
-      setError('Write a reply first.');
+      setError('Your reply is empty. Write something or add a quote first.');
       return false;
     }
     try {
       await reply.mutateAsync({ parentId: post.id, body });
-    } catch {
-      setError('Reply not sent, something went wrong. Your draft is still here.');
+    } catch (error) {
+      setError(`Your reply wasn’t sent, but your draft is saved. ${describeError(error)}`);
       return false;
     }
     void queryClient.invalidateQueries({ queryKey: trpc.post.fetchReplies.queryKey(post.id) });
@@ -129,8 +132,15 @@ function Thread({
       )}
 
       <div className="mt-4 divide-y divide-border border-t border-border">
-        {replies.isPending && <p className="py-4">Loading…</p>}
-        {replies.error && <p className="py-4">Couldn’t load replies.</p>}
+        {replies.error && (
+          <LoadError
+            what="Replies couldn’t be loaded"
+            error={replies.error}
+            retry={replies.refetch}
+            retrying={replies.isFetching}
+          />
+        )}
+        {!replies.data && <PostSkeletons count={2} />}
         {replies.data?.length === 0 && <p className="py-4 text-muted-foreground">No replies yet.</p>}
         {replies.data?.map((data) => (
           <div className="flex flex-col gap-6 py-4" key={data.id}>

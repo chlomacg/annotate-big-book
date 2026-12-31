@@ -40,18 +40,27 @@ const isKey = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{1,64
 
 function verifyQuote(books: Book[], block: Obj, _key: string): VerifiedBlock {
   const book = books.find((b) => b.id === block.bookId);
-  check(book, 'unknown book');
+  check(book, 'A quote refers to a book this site doesn’t have.');
   const chapter = book.chapters.find((c) => c.id === block.chapterId);
-  check(chapter, 'unknown chapter');
+  check(chapter, 'A quote refers to a chapter that isn’t in the book.');
 
   const { ranges } = block;
-  check(typeof ranges === 'string' && ranges.length <= LIMITS.passagesPerQuote * 20, 'bad ranges');
+  check(
+    typeof ranges === 'string' && ranges.length <= LIMITS.passagesPerQuote * 20,
+    `A quote’s selection is malformed or has too many passages.`,
+  );
   const parsed = parseRanges(ranges);
-  check(parsed.length > 0 && parsed.length <= LIMITS.passagesPerQuote, 'wrong number of passages');
+  check(
+    parsed.length > 0 && parsed.length <= LIMITS.passagesPerQuote,
+    `A quote needs between 1 and ${LIMITS.passagesPerQuote} passages.`,
+  );
   // Must be exactly what the picker produces: in bounds, ordered, merged, nothing extra.
-  check(serializeRanges(normalizeRanges(parsed, chapter)) === ranges, 'ranges are not valid for this chapter');
+  check(
+    serializeRanges(normalizeRanges(parsed, chapter)) === ranges,
+    'A quote’s selection doesn’t match the chapter. Remove it and add it again.',
+  );
   const words = parsed.reduce((sum, [a, b]) => sum + b - a + 1, 0);
-  check(words <= LIMITS.wordsPerQuote, 'quote is too long');
+  check(words <= LIMITS.wordsPerQuote, `A quote can be at most ${LIMITS.wordsPerQuote} words.`);
 
   const { text, runs, pageLabel, citation } = condense(book, chapter, parsed);
   return { _type: QUOTE_TYPE, _key, bookId: book.id, chapterId: chapter.id, ranges, text, runs, pageLabel, citation };
@@ -60,38 +69,50 @@ function verifyQuote(books: Book[], block: Obj, _key: string): VerifiedBlock {
 /** `books` should be built once at server start; each call is then cheap. */
 export function verifyPost(books: Book[], input: unknown): Result {
   try {
-    check(isObject(input), 'post must be an object');
+    check(isObject(input), 'The post wasn’t sent in the expected format.');
     const { title, body } = input;
-    check(typeof title === 'string' && title.length <= LIMITS.titleLength, 'bad title');
-    check(Array.isArray(body) && body.length <= LIMITS.blocks, 'bad body');
+    check(
+      typeof title === 'string' && title.length <= LIMITS.titleLength,
+      `The title can be at most ${LIMITS.titleLength} characters.`,
+    );
+    check(
+      Array.isArray(body) && body.length <= LIMITS.blocks,
+      `A post can have at most ${LIMITS.blocks} paragraphs and quotes.`,
+    );
 
     const keys = new Set<string>();
     let textLength = 0;
     let quotes = 0;
 
     const verified = body.map((block): VerifiedBlock => {
-      check(isObject(block), 'bad block');
+      check(isObject(block), 'Part of the post is malformed.');
       const { _type, _key } = block;
-      check(isKey(_key) && !keys.has(_key), 'bad or duplicate key');
+      check(isKey(_key) && !keys.has(_key), 'Part of the post is malformed (missing or repeated block id).');
       keys.add(_key);
 
       if (_type === QUOTE_TYPE) {
-        check(++quotes <= LIMITS.quotes, 'too many quotes');
+        check(++quotes <= LIMITS.quotes, `A post can have at most ${LIMITS.quotes} quotes.`);
         return verifyQuote(books, block, _key);
       }
 
-      check(_type === 'block', 'block type not allowed');
+      check(_type === 'block', 'The post contains something that isn’t allowed, such as an image or embed.');
       const { style, children, markDefs, listItem } = block;
-      check(typeof style === 'string' && STYLES.includes(style), 'style not allowed');
-      check(listItem === undefined, 'lists not allowed');
+      check(typeof style === 'string' && STYLES.includes(style), 'The post uses a text style that isn’t allowed.');
+      check(listItem === undefined, 'Lists aren’t supported in posts yet.');
       const { indent } = block;
       check(
         indent === undefined ||
           (typeof indent === 'number' && Number.isInteger(indent) && indent >= 0 && indent <= LIMITS.indent),
-        'bad indent',
+        `A line can be indented at most ${LIMITS.indent} levels.`,
       );
-      check(markDefs === undefined || (Array.isArray(markDefs) && markDefs.length === 0), 'annotations not allowed');
-      check(Array.isArray(children) && children.length <= LIMITS.spansPerBlock, 'bad block children');
+      check(
+        markDefs === undefined || (Array.isArray(markDefs) && markDefs.length === 0),
+        'Links and annotations aren’t allowed in posts.',
+      );
+      check(
+        Array.isArray(children) && children.length <= LIMITS.spansPerBlock,
+        `A paragraph has too many formatting changes (at most ${LIMITS.spansPerBlock}).`,
+      );
 
       return {
         _type: 'block',
@@ -100,14 +121,17 @@ export function verifyPost(books: Book[], input: unknown): Result {
         ...(indent ? { indent: indent as number } : {}),
         markDefs: [],
         children: children.map((span): VerifiedSpan => {
-          check(isObject(span) && span._type === 'span' && isKey(span._key), 'bad span');
+          check(isObject(span) && span._type === 'span' && isKey(span._key), 'Part of the text is malformed.');
           const { text, marks = [] } = span;
-          check(typeof text === 'string', 'bad span text');
+          check(typeof text === 'string', 'Part of the text is malformed.');
           textLength += text.length;
-          check(textLength <= LIMITS.textLength, 'post is too long');
+          check(
+            textLength <= LIMITS.textLength,
+            `A post can be at most ${LIMITS.textLength.toLocaleString('en-US')} characters.`,
+          );
           check(
             Array.isArray(marks) && marks.length <= MARKS.length && marks.every((m) => MARKS.includes(m)),
-            'mark not allowed',
+            'Only bold and italic formatting are allowed.',
           );
           return { _type: 'span', _key: span._key, text, marks: [...marks] as string[] };
         }),

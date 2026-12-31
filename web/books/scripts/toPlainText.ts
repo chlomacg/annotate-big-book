@@ -22,18 +22,18 @@ async function main() {
       return makeAllPlainText(dir);
     case 'json':
       if (process.argv.length < 4) {
-        console.error('ERROR: Please pass the full path of the JSON output file!');
+        console.error('ERROR: Missing output path. Pass the full path of the JSON file to write.');
         process.exit(1);
       }
       return makeAllJson(dir, process.argv[3]);
     case 'debug-plaintext-no-print':
       if (process.argv.length < 4) {
-        console.error('ERROR: Please pass the full path of the file to debug with!');
+        console.error('ERROR: Missing input path. Pass the full path of the PDF file to debug.');
         process.exit(1);
       }
       return debug(process.argv[3]);
     default:
-      console.error(`invalid mode ${mode}`);
+      console.error(`ERROR: Unknown mode "${mode}". Check the first argument.`);
   }
 }
 
@@ -85,7 +85,8 @@ async function makeAllJson(directory: string, outfile: string) {
   try {
     await writeFile(path.resolve(outfile), JSON.stringify(bookJson), 'utf8');
   } catch (err) {
-    console.error('Error writing to file', err);
+    console.error(`ERROR: Could not write ${path.resolve(outfile)}:`, err);
+    process.exitCode = 1;
   }
 }
 

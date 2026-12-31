@@ -1,3 +1,4 @@
+import './env';
 import * as trpcExpress from '@trpc/server/adapters/express';
 import express from 'express';
 import cors from 'cors';
@@ -27,11 +28,27 @@ app.use(
   trpcExpress.createExpressMiddleware({
     router: appRouter,
     createContext,
+    onError({ error, path }) {
+      // The full cause goes to the log; the browser gets a readable summary.
+      if (error.code === 'INTERNAL_SERVER_ERROR')
+        console.error(`tRPC ${path ?? '(unknown)'} failed:`, error.cause ?? error);
+    },
   }),
 );
 
 app.all('/auth/{*any}', cors(authCorsOptions), toNodeHandler(auth));
 
-app.listen(port, () => {
+// Anything Express itself catches, such as a failure inside sign-in.
+app.use((error: Error, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  console.error(`${req.method} ${req.path} failed:`, error);
+  if (res.headersSent) return next(error);
+  res.status(500).json({ message: 'The server hit an unexpected problem (500). Try again in a moment.' });
+});
+
+app.listen(port, (error?: Error) => {
+  if (error) {
+    console.error(`The API could not listen on port ${port}: ${error.message}. Is it already running?`);
+    process.exit(1);
+  }
   console.log(`TRPC and better auth listening on port ${port}`);
 });

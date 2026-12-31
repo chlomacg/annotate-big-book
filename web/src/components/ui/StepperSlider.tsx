@@ -33,7 +33,6 @@ export function StepperSlider<T>({
             [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:bg-muted-foreground focus:[&::-webkit-slider-thumb]:bg-foreground [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:-mt-1"
         onChange={(e) => {
           const newStateIndex = Number(e.target.value);
-          console.log('helo');
           setState(steps[newStateIndex]);
           setStateIndex(newStateIndex);
         }}

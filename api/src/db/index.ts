@@ -5,11 +5,13 @@ import * as tables from './schema';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { type SnakeCaseKeys } from '../util';
 
-const dialect = new PostgresDialect({
-  pool: new Pool({
-    connectionString: process.env.DATABASE_URL,
-  }),
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
 });
+// Without a listener, a dropped idle connection would take the whole server down.
+pool.on('error', (error) => console.error('Lost an idle database connection:', error.message));
+
+const dialect = new PostgresDialect({ pool });
 
 export const drizzledb = drizzle(process.env.DATABASE_URL as string);
 

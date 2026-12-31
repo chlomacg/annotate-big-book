@@ -21,6 +21,7 @@ import { trimPortableTextBlocks } from '@/lib/utils';
 import { LIMITS } from '@/lib/post-editor/limits';
 import { QUOTE_TYPE, resolveQuote, toSubmission, type QuoteRef } from '@/lib/post-editor/post';
 import { QuotePicker } from './QuotePicker';
+import { toast } from '../ui/toast';
 import { QuoteText } from './QuoteText';
 
 import { books } from '@/lib/post-editor/books';
@@ -65,7 +66,7 @@ function QuoteBlock({ attributes, children, node, path, selected }: BlockObjectR
               “<QuoteText quote={quote} />”
             </>
           ) : (
-            'This quote’s source is unavailable.'
+            'This quote points to text that isn’t in this copy of the book. Remove it and add it again.'
           )}
         </blockquote>
         <figcaption className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
@@ -321,7 +322,7 @@ function loadDraft(key: string): Draft {
     if (Array.isArray(draft)) return { title: '', body: draft };
     if (draft) return draft;
   } catch {
-    // Storage blocked or corrupted: start empty.
+    toast.error('A saved draft couldn’t be read, so the editor started empty.');
   }
   return { title: '' };
 }
@@ -330,8 +331,8 @@ function loadDraft(key: string): Draft {
 function removeDraft(key: string) {
   try {
     localStorage.removeItem(key);
-  } catch {
-    // Storage blocked: there was nothing saved.
+  } catch (error) {
+    console.warn(`Could not remove the draft "${key}" from browser storage:`, error);
   }
 }
 
@@ -360,7 +361,7 @@ export function PostEditor({
     try {
       localStorage.setItem(draftKey, JSON.stringify({ body }));
     } catch {
-      // Autosave is best-effort.
+      toast.error('Your draft isn’t being saved: this browser is blocking or out of storage. Post before leaving.');
     }
   }, [body, draftKey]);
 
@@ -382,7 +383,7 @@ export function PostEditor({
   };
 
   return (
-    <div className={compact ? 'w-full' : 'mx-auto w-full px-4 py-10'}>
+    <div className={compact ? 'w-full' : 'mx-auto w-full py-10 sm:px-4'}>
       {/* Locked while sending, so nothing typed in the meantime gets cleared. */}
       <div inert={sending}>
         <EditorProvider key={editorKey} initialConfig={{ schemaDefinition, initialValue: initial.body }}>

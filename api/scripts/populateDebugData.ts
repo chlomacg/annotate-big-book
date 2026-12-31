@@ -107,4 +107,8 @@ async function populateDataForDebugging(db: Kysely<DB>) {
   console.log('Debug data written.');
 }
 
-populateDataForDebugging(db);
+populateDataForDebugging(db).catch(async (error) => {
+  console.error('Writing debug data failed. Is the database running and its schema up to date?', error);
+  process.exitCode = 1;
+  await db.destroy();
+});
