@@ -12,8 +12,10 @@ import bookJsonRaw from '@/bigBook.json';
 import type { BookJson, SectionJson, SectionItemJson, ParagraphBody } from '../../books/scripts/lib/parsedText';
 import type { ChapterId } from '@/lib/utils';
 import { Fragment } from 'react/jsx-runtime';
+import { PageMark } from './book-reader/PageMark';
+import { withPageMarks } from '@/lib/readerPages';
 
-const bookJson = bookJsonRaw as unknown as BookJson;
+const bookJson = withPageMarks(bookJsonRaw as unknown as BookJson);
 
 export function BigBookContent() {
   return (
@@ -134,6 +136,8 @@ function renderBody(body: ParagraphBody): React.ReactNode {
         return <Fragment key={i}>{item.symbol}</Fragment>;
       case 'linebreak':
         return <span key={i}></span>;
+      case 'pagebreak':
+        return <PageMark key={i} page={item.newPage} />;
     }
   });
 }

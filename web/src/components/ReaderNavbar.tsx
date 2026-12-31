@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, MessagesSquare } from 'lucide-react';
+import { ChevronDown, Hash, MessagesSquare, Search } from 'lucide-react';
+import type { Finder } from './ReaderFind';
 import bookJson from '@/bigBook.json';
 import { FEED_PATH } from '../../../api/src/shared/routing';
 
@@ -52,8 +53,20 @@ function useCurrentChapter(barRef: React.RefObject<HTMLElement | null>) {
   return current;
 }
 
+const iconClass = 'flex size-11 cursor-pointer items-center justify-center';
+const floatingClass =
+  'cursor-pointer w-fit px-2 mt-4 h-10 rounded-lg bg-background border border-input hover:bg-muted font-serif';
+
 /** On phones, a top bar naming the current chapter; on wider screens only the floating Menu button. */
-export function ReaderNavbar({ menuOpen, toggleMenu }: { menuOpen: boolean; toggleMenu: () => void }) {
+export function ReaderNavbar({
+  menuOpen,
+  toggleMenu,
+  onFind,
+}: {
+  menuOpen: boolean;
+  toggleMenu: () => void;
+  onFind: (finder: Finder) => void;
+}) {
   const barRef = useRef<HTMLElement>(null);
   const { title, progress } = useCurrentChapter(barRef);
 
@@ -63,17 +76,25 @@ export function ReaderNavbar({ menuOpen, toggleMenu }: { menuOpen: boolean; togg
       id="navbar"
       className={`fixed top-0 left-0 right-0 z-20 md:z-50 border-b border-border bg-background pt-[env(safe-area-inset-top)] md:border-0 md:bg-transparent ${menuOpen ? 'md:hidden' : ''}`}
     >
-      <nav className="h-14 px-2 grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center md:hidden">
+      <nav className="h-14 px-2 grid grid-cols-[5.5rem_minmax(0,1fr)_5.5rem] items-center md:hidden">
+        <div className="flex">
+          <button onClick={() => onFind('search')} aria-label="Search" className={iconClass}>
+            <Search className="size-5" />
+          </button>
+          <button onClick={() => onFind('page')} aria-label="Jump to page" className={iconClass}>
+            <Hash className="size-5" />
+          </button>
+        </div>
         <button
           onClick={toggleMenu}
           aria-expanded={menuOpen}
-          className="col-start-2 flex min-w-0 h-11 cursor-pointer items-center justify-center gap-1 font-serif font-black"
+          className="flex min-w-0 h-11 cursor-pointer items-center justify-center gap-1 font-serif font-black"
         >
           <span className="truncate">{title ?? 'Annotations Anonymous'}</span>
           <ChevronDown className="size-4 shrink-0" aria-hidden />
           <span className="sr-only">Table of contents</span>
         </button>
-        <Link to={FEED_PATH} aria-label="Feed" className="flex size-11 items-center justify-center">
+        <Link to={FEED_PATH} aria-label="Feed" className={`${iconClass} justify-self-end`}>
           <MessagesSquare className="size-5" />
         </Link>
       </nav>
@@ -86,12 +107,14 @@ export function ReaderNavbar({ menuOpen, toggleMenu }: { menuOpen: boolean; togg
         />
       )}
 
-      <div className="hidden max-w-7xl mx-auto px-4 md:flex justify-end">
-        <button
-          id="menu"
-          onClick={toggleMenu}
-          className="cursor-pointer w-fit px-2 mt-4 h-10 rounded-lg bg-background border-input hover:bg-muted font-serif border"
-        >
+      <div className="hidden max-w-7xl mx-auto px-4 md:flex justify-end gap-2">
+        <button onClick={() => onFind('search')} className={`${floatingClass} flex items-center gap-1.5`}>
+          <Search className="size-4" /> Search
+        </button>
+        <button onClick={() => onFind('page')} className={`${floatingClass} flex items-center gap-1.5`}>
+          <Hash className="size-4" /> Jump to page
+        </button>
+        <button id="menu" onClick={toggleMenu} className={floatingClass}>
           Menu
         </button>
       </div>

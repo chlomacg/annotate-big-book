@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { TableOfContents } from './table-of-contents/TableOfContents';
 import { BigBookContent } from './BigBookContent';
 import { type Settings } from './table-of-contents/ReaderSettingsMenu';
@@ -7,13 +7,33 @@ import { PromptLoginContext } from '@/lib/hooks/usePromptLogin';
 import { BookProgressProvider } from '@/lib/hooks/BookProgressProvider';
 import { loadSettings, storeSettings } from '@/lib/readerSettings';
 import { ReaderNavbar } from './ReaderNavbar';
+import { ReaderFind, type Finder } from './ReaderFind';
+import { captureSpot } from '@/lib/readingSpot';
 
 export function BigBookReader() {
   const contentRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const [settings, saveSettings] = useState<Settings>(loadSettings);
+  const [settings, setSettings] = useState<Settings>(loadSettings);
   useEffect(() => storeSettings(settings), [settings]);
+
+  // A new font or size moves every line, so note where the reader is and put them back.
+  const restoreSpot = useRef<(() => void) | null>(null);
+  const saveSettings = useCallback((next: React.SetStateAction<Settings>) => {
+    if (contentRef.current) restoreSpot.current = captureSpot(contentRef.current);
+    setSettings(next);
+  }, []);
+  useLayoutEffect(() => {
+    const restore = restoreSpot.current;
+    if (!restore) return;
+    restoreSpot.current = null;
+    restore();
+    // A font used for the first time arrives a moment later and reflows again.
+    document.fonts.ready.then(restore);
+  }, [settings]);
+
+  const [finder, setFinder] = useState<Finder | null>(null);
+  const closeFinder = useCallback(() => setFinder(null), []);
 
   const [loginPrompted, setLoginPrompted] = useState(false);
   const [prompt, setPrompt] = useState({ message: '', description: '' });
@@ -38,7 +58,8 @@ export function BigBookReader() {
       <PromptLoginContext value={promptLogin}>
         <div className={`flex flex-col subpixel-antialiased pt-(--reader-nav-height) md:pt-0 ${settings.font}`}>
           <LoginDialog loginPrompted={loginPrompted} prompt={prompt} setLoginPrompted={setLoginPrompted} />
-          <ReaderNavbar menuOpen={menuOpen} toggleMenu={() => setMenuOpen(!menuOpen)} />
+          <ReaderNavbar menuOpen={menuOpen} toggleMenu={() => setMenuOpen(!menuOpen)} onFind={setFinder} />
+          <ReaderFind open={finder} contentRef={contentRef} onClose={closeFinder} />
 
           <div
             id="backdrop"

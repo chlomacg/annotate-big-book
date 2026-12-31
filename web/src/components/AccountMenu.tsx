@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, LogIn, LogOut, Menu as MenuIcon, MessagesSquare, Moon, Sun } from 'lucide-react';
 import { FEED_PATH } from '../../../api/src/shared/routing';
@@ -6,6 +7,7 @@ import { signOut } from '@/lib/auth';
 import { useTheme } from '@/lib/theme';
 import ProfilePicture from './ProfilePicture';
 import { Menu } from './ui/Menu';
+import { Toggle } from './ui/Toggle';
 
 const itemClass = 'flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted';
 
@@ -21,6 +23,7 @@ export function AccountMenu({
 }) {
   const user = authClient.useSession().data?.user;
   const { dark, toggleTheme } = useTheme();
+  const themeId = useId();
 
   return (
     <Menu
@@ -51,25 +54,13 @@ export function AccountMenu({
           <MessagesSquare className="size-4" /> Feed
         </Link>
       )}
-      <button
-        type="button"
-        role="switch"
-        aria-checked={dark}
-        data-keep-open
-        className={itemClass}
-        onClick={toggleTheme}
-      >
+      <div className={itemClass}>
         {dark ? <Moon className="size-4" /> : <Sun className="size-4" />}
-        <span className="flex-1 text-left">Dark mode</span>
-        <span
-          aria-hidden
-          className={`flex h-5 w-9 items-center rounded-full border px-0.5 ${dark ? 'border-primary bg-primary' : 'border-input bg-muted'}`}
-        >
-          <span
-            className={`size-3.5 rounded-full transition-transform ${dark ? 'translate-x-4 bg-primary-foreground' : 'bg-muted-foreground'}`}
-          />
-        </span>
-      </button>
+        <label htmlFor={themeId} className="flex-1 cursor-pointer whitespace-nowrap">
+          Dark mode
+        </label>
+        <Toggle id={themeId} state={dark} onToggle={toggleTheme} />
+      </div>
       {user ? (
         <button type="button" className={itemClass} onClick={signOut}>
           <LogOut className="size-4" /> Log out

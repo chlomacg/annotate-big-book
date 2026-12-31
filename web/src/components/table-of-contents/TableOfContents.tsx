@@ -92,7 +92,7 @@ export function TableOfContents({
     <aside
       id="sidebar"
       inert={!open}
-      className={`${open ? '' : 'translate-x-full'} ${unsavedSettings.font} bg-background z-60 overflow-y-auto fixed inset-y-0 right-0 w-76 transform transition-transform duration-300 ease-in-out`}
+      className={`${open ? '' : 'translate-x-full'} ${unsavedSettings.font} bg-background border-l border-border z-60 overflow-y-auto fixed inset-y-0 right-0 w-76 transform transition-transform duration-300 ease-in-out`}
     >
       <SidebarHeader
         onToggleSettings={() => setSettingsPaneOpen((prev) => !prev)}
