@@ -58,4 +58,12 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // The book is over half the download and rarely changes, so browsers can keep it cached across deploys.
+        manualChunks: { book: ['./src/bigBook.json'] },
+      },
+    },
+  },
 });
