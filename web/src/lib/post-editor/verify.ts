@@ -11,7 +11,7 @@ import { condense, normalizeRanges, parseRanges, serializeRanges } from './quote
 
 export type VerifiedSpan = { _type: 'span'; _key: string; text: string; marks: string[] };
 export type VerifiedBlock =
-  | { _type: 'block'; _key: string; style: string; markDefs: never[]; children: VerifiedSpan[] }
+  | { _type: 'block'; _key: string; style: string; indent?: number; markDefs: never[]; children: VerifiedSpan[] }
   | {
       _type: typeof QUOTE_TYPE;
       _key: string;
@@ -84,6 +84,12 @@ export function verifyPost(books: Book[], input: unknown): Result {
       const { style, children, markDefs, listItem } = block;
       check(typeof style === 'string' && STYLES.includes(style), 'style not allowed');
       check(listItem === undefined, 'lists not allowed');
+      const { indent } = block;
+      check(
+        indent === undefined ||
+          (typeof indent === 'number' && Number.isInteger(indent) && indent >= 0 && indent <= LIMITS.indent),
+        'bad indent',
+      );
       check(markDefs === undefined || (Array.isArray(markDefs) && markDefs.length === 0), 'annotations not allowed');
       check(Array.isArray(children) && children.length <= LIMITS.spansPerBlock, 'bad block children');
 
@@ -91,6 +97,7 @@ export function verifyPost(books: Book[], input: unknown): Result {
         _type: 'block',
         _key,
         style,
+        ...(indent ? { indent: indent as number } : {}),
         markDefs: [],
         children: children.map((span): VerifiedSpan => {
           check(isObject(span) && span._type === 'span' && isKey(span._key), 'bad span');
@@ -98,7 +105,10 @@ export function verifyPost(books: Book[], input: unknown): Result {
           check(typeof text === 'string', 'bad span text');
           textLength += text.length;
           check(textLength <= LIMITS.textLength, 'post is too long');
-          check(Array.isArray(marks) && marks.length <= MARKS.length && marks.every((m) => MARKS.includes(m)), 'mark not allowed');
+          check(
+            Array.isArray(marks) && marks.length <= MARKS.length && marks.every((m) => MARKS.includes(m)),
+            'mark not allowed',
+          );
           return { _type: 'span', _key: span._key, text, marks: [...marks] as string[] };
         }),
       };

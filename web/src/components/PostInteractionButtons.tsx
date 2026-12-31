@@ -1,83 +1,62 @@
 import { HeartIcon, RefreshCw, MessageSquare } from 'lucide-react';
-import { queryClient, trpc } from '../lib/backend';
+import { authClient, queryClient, trpc } from '../lib/backend';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
-export function InteractionButtons({ postId, promptLogin }: { postId: string; promptLogin: () => void }) {
-  const userInteractionsQuery = useQuery(
-    trpc.post.interactions.byUser.queryOptions(postId, {
-      initialData: { postId, liked: false, reposted: false },
-    }),
-  );
+export function InteractionButtons({
+  postId,
+  promptLogin,
+  onReply,
+}: {
+  postId: string;
+  promptLogin: () => void;
+  /** Left out where the reply editor is already showing. */
+  onReply?: () => void;
+}) {
+  const signedIn = !!authClient.useSession().data;
+  const mine = useQuery(trpc.post.interactions.byUser.queryOptions(postId, { enabled: signedIn }));
+  const stats = useQuery(trpc.post.interactions.getStats.queryOptions(postId));
 
-  const interactionStatsQuery = useQuery(trpc.post.interactions.getStats.queryOptions(postId));
-  const { liked, reposted } = userInteractionsQuery.data;
+  // Returned so the mutation stays pending until the fresh state has arrived.
+  const refresh = () => queryClient.invalidateQueries({ queryKey: trpc.post.interactions.byUser.queryKey(postId) });
+  const like = useMutation({ ...trpc.post.setLikeOnPost.mutationOptions(), onSuccess: refresh });
+  const repost = useMutation({ ...trpc.post.setRepost.mutationOptions(), onSuccess: refresh });
 
-  const likeMutation = useMutation({
-    ...trpc.post.setLikeOnPost.mutationOptions(),
-    onSuccess: async () => {
-      const queryKey = trpc.post.interactions.byUser.queryKey();
-      await queryClient.invalidateQueries({ queryKey });
-    },
-  });
-  const likePost = () => {
-    likeMutation.mutate({ postId, likeState: !liked });
-  };
-  const repostMutation = useMutation({
-    ...trpc.post.setRepost.mutationOptions(),
-    onSuccess: async () => {
-      const queryKey = trpc.post.interactions.byUser.queryKey();
-      await queryClient.invalidateQueries({ queryKey });
-    },
-  });
-  const repost = () => {
-    repostMutation.mutate({ postId, repostState: !reposted });
-  };
-
-  if (userInteractionsQuery.error || interactionStatsQuery.error || !interactionStatsQuery) return 'Error...';
-
-  const replyCount = interactionStatsQuery.data?.replies;
+  const liked = signedIn && (like.isPending ? like.variables.likeState : !!mine.data?.liked);
+  const reposted = signedIn && (repost.isPending ? repost.variables.repostState : !!mine.data?.reposted);
+  const replyCount = stats.data?.replies ?? 0;
 
   return (
     <div className="flex flex-row justify-evenly">
-      <LikeButton likePost={likePost} liked={likeMutation.isPending ? likeMutation.variables.likeState : liked} />
-      <RepostButton
-        repost={repost}
-        reposted={repostMutation.isPending ? repostMutation.variables.repostState : reposted}
-      />
-      <CommentButton replyCount={replyCount} />
-    </div>
-  );
-}
-
-function LikeButton({ likePost, liked }: { likePost?: () => void; liked: boolean }) {
-  return (
-    <button defaultChecked={liked} className="cursor-pointer group aria-checked:text-[#ff0d5d]" onClick={likePost}>
-      <HeartIcon className="size-6 stroke-[1.75] group-aria-checked:fill-[#ff0d5d]" />
-    </button>
-  );
-}
-
-function RepostButton({ repost, reposted }: { repost?: () => void; reposted: boolean }) {
-  return (
-    <button defaultChecked={reposted} className="cursor-pointer aria-checked:text-[#66d973]" onClick={repost}>
-      <RefreshCw size="22px" />
-    </button>
-  );
-}
-
-function CommentButton({ draftReply, replyCount }: { draftReply?: () => void; replyCount?: number }) {
-  return (
-    <div className="flex flex-row">
-      <button className="cursor-pointer" onClick={draftReply}>
-        <MessageSquare size="22px" />
+      <button
+        type="button"
+        aria-label="Like"
+        aria-pressed={liked}
+        disabled={like.isPending}
+        className="cursor-pointer group aria-pressed:text-[#ff0d5d]"
+        onClick={() => (signedIn ? like.mutate({ postId, likeState: !liked }) : promptLogin())}
+      >
+        <HeartIcon className="size-6 stroke-[1.75] group-aria-pressed:fill-[#ff0d5d]" />
       </button>
-      {replyCount && replyCount >= 1 ? (
-        <button className="cursor-pointer">
-          <span className="pl-2 dark:text-gray-400">{replyCount}</span>
-        </button>
-      ) : (
-        <></>
-      )}
+      <button
+        type="button"
+        aria-label="Repost"
+        aria-pressed={reposted}
+        disabled={repost.isPending}
+        className="cursor-pointer aria-pressed:text-[#1a9c3e] dark:aria-pressed:text-[#66d973]"
+        onClick={() => (signedIn ? repost.mutate({ postId, repostState: !reposted }) : promptLogin())}
+      >
+        <RefreshCw size="22px" />
+      </button>
+      <button
+        type="button"
+        aria-label={`Reply (${replyCount} so far)`}
+        className="flex cursor-pointer items-center gap-2 disabled:cursor-default"
+        disabled={!onReply}
+        onClick={onReply}
+      >
+        <MessageSquare size="22px" />
+        {replyCount > 0 && <span className="dark:text-gray-400">{replyCount}</span>}
+      </button>
     </div>
   );
 }

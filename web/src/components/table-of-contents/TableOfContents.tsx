@@ -1,5 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
-import { Dices } from 'lucide-react';
+import { Dices, MessagesSquare } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { FEED_PATH } from '../../../../api/src/shared/routing';
 import { titlesAndLinks, type Setter } from '@/lib/utils';
 import { ReaderSettingsMenu, type Settings } from './ReaderSettingsMenu';
 import { SidebarHeader } from './SidebarHeader';
@@ -51,6 +53,14 @@ export function TableOfContents({
       />
 
       <nav className="bg-(--color-background) space-y-4 px-4 z-20" ref={navRef}>
+        <Link
+          to={FEED_PATH}
+          className="flex w-fit items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium bg-muted hover:bg-secondary text-secondary-foreground hover:text-foreground"
+        >
+          <span>Go to the feed</span>
+          <MessagesSquare />
+        </Link>
+
         <button
           onClick={spin}
           className="cursor-pointer flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium bg-muted hover:bg-secondary text-secondary-foreground hover:text-foreground"

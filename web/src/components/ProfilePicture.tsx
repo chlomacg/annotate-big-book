@@ -1,3 +1,7 @@
-export default function ProfilePicture({ userImage }: { userImage: string }) {
-  return <img src={userImage} alt="A profile picture" className="w-9 h-9 rounded-full" />;
+import { generateFromString } from 'generate-avatar';
+
+/** A generated avatar. The same user id always gives the same picture. */
+export default function ProfilePicture({ userId }: { userId: string }) {
+  const svg = generateFromString(userId);
+  return <img src={`data:image/svg+xml;utf8,${encodeURIComponent(svg)}`} alt="" className="w-9 h-9 rounded-full" />;
 }

@@ -1,5 +1,5 @@
 import { clsx, type ClassValue } from 'clsx';
-import { isValidElement, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { isValidElement, type ReactNode } from 'react';
 import { twMerge } from 'tailwind-merge';
 
 export function cn(...inputs: ClassValue[]) {
@@ -42,9 +42,6 @@ export function countWords(chapterId: ChapterId, from: number, to: number) {
   const toCumulative = cumulativeWordCountsByChapter[chapterId][to];
   return toCumulative - beforeFromCumulative;
 }
-
-import type { PortableTextBlock } from '@portabletext/types';
-import type { PortableTextObject } from '@portabletext/editor';
 
 type AnyPortableTextBlock = {
   _type: string;

@@ -20,7 +20,7 @@ export function Chapter({ id: chapterId, children }: { id: ChapterId; children: 
   const isFullyRead = savedProgress?.paragraph_index_last_read === getLastParagraphIndex(chapterId);
 
   return (
-    <div id={chapterId} ref={ref} className="flex flex-col">
+    <div id={chapterId} ref={ref} className="flex flex-col scroll-mt-(--reader-nav-height) md:scroll-mt-0">
       <ChapterContext value={{ chapterId, progress }}>{children}</ChapterContext>
 
       <button

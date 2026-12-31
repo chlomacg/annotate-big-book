@@ -11,6 +11,7 @@ import {
   text,
   boolean,
   primaryKey,
+  check,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
@@ -65,10 +66,8 @@ export const post = pgTable(
       .default(sql`CURRENT_TIMESTAMP`)
       .notNull(),
     content: jsonb().notNull(),
-    replies: uuid()
-      .array()
-      .default(sql`ARRAY[]::uuid[]`)
-      .notNull(),
+    // Set on replies; null for posts on the main timeline.
+    parentId: uuid('parent_id'),
   },
   (table) => [
     foreignKey({
@@ -76,6 +75,12 @@ export const post = pgTable(
       foreignColumns: [user.id],
       name: 'post_userid_fkey',
     }),
+    foreignKey({
+      columns: [table.parentId],
+      foreignColumns: [table.id],
+      name: 'post_parent_id_fkey',
+    }),
+    index('post_parent_id_idx').using('btree', table.parentId),
   ],
 );
 
@@ -110,10 +115,21 @@ export const user = pgTable(
     email: text().notNull(),
     emailVerified: boolean('email_verified').default(false).notNull(),
     image: text(),
+    // Null only between Google sign-in and onboarding.
+    username: varchar({ length: 24 }),
+    onboarded: boolean().default(false).notNull(),
     createdAt: timestamp('created_at', { mode: 'date' }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { mode: 'date' }).defaultNow().notNull(),
   },
-  (table) => [unique('user_email_unique').on(table.email)],
+  (table) => [
+    unique('user_email_unique').on(table.email),
+    unique('user_username_unique').on(table.username),
+    check('user_username_format', sql`${table.username} ~ '^[a-z0-9_]{3,24}$'`),
+    check(
+      'user_onboarded_profile',
+      sql`NOT ${table.onboarded} OR (${table.username} IS NOT NULL AND char_length(btrim(${table.name})) BETWEEN 1 AND 40)`,
+    ),
+  ],
 );
 
 export const verification = pgTable(

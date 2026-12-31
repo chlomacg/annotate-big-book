@@ -2,6 +2,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { createTRPCClient, httpBatchLink, routerType } from '@trpc/client';
 import { createTRPCContext, createTRPCOptionsProxy } from '@trpc/tanstack-react-query';
 import { createAuthClient } from 'better-auth/react';
+import { inferAdditionalFields } from 'better-auth/client/plugins';
 import type { AppRouter } from '../../../api/src/appRouter';
 import superjson from 'superjson';
 
@@ -37,6 +38,15 @@ export const authClient = createAuthClient({
   baseURL,
   basePath: '/auth',
   fetchOptions: { credentials: 'include' },
+  plugins: [
+    // Mirrors `user.additionalFields` in api/src/auth.ts.
+    inferAdditionalFields({
+      user: {
+        username: { type: 'string', required: false, input: false },
+        onboarded: { type: 'boolean', required: false, input: false },
+      },
+    }),
+  ],
 });
 
 export type Session = typeof authClient.$Infer.Session;

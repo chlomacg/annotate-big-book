@@ -7,4 +7,5 @@ export const LIMITS = {
   quotes: 50,
   passagesPerQuote: 10,
   wordsPerQuote: 600,
+  indent: 5, // deepest indent level of a text block
 };

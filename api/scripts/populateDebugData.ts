@@ -85,6 +85,14 @@ async function populateDataForDebugging(db: Kysely<DB>) {
 
   console.log('Writing debug data...');
 
+  for (const { id, handle, display } of [chloe, billW]) {
+    await db
+      .insertInto('user')
+      .values({ id, username: handle, name: display, email: `${handle}@example.com`, onboarded: true })
+      .onConflict((oc) => oc.column('id').doNothing())
+      .execute();
+  }
+
   await db.insertInto('post').values(postOne).execute();
   await db.insertInto('post').values(postTwo).execute();
 

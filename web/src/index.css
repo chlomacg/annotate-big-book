@@ -66,6 +66,8 @@ ol.list-alpha-parentheses li::marker {
 
 :root {
   --radius: 0.625rem;
+  /* Height of the reader's mobile top bar, including its border and any notch. */
+  --reader-nav-height: calc(3.5rem + 1px + env(safe-area-inset-top));
   --background: var(--color-taupe-100);
   --foreground: var(--color-taupe-950);
   --card: oklch(1 0 0);

@@ -1,12 +1,16 @@
 import type { PortableTextBlock } from '@portabletext/editor';
 import { PortableText, type PortableTextComponents } from '@portabletext/react';
 import { PostTimestamp } from './PostTimestamp';
+import ProfilePicture from './ProfilePicture';
+import { TimelineQuote } from './timeline/TimelineQuote';
+import { QUOTE_TYPE } from '@/lib/post-editor/post';
+import { indentStyle } from '@/lib/post-editor/indent';
 
 export function Post({ postData }: { postData: PostData }) {
   return (
     <div className="grid grid-cols-[max-content_auto] gap-x-4 gap-y-2">
       <a href="TODOO">
-        <div className="rounded-full w-9 h-9 bg-sky-300"></div>
+        <ProfilePicture userId={postData.author_id} />
       </a>
       <div className="flex flex-row justify-between">
         <div className="flex flex-col justify-center gap-1">
@@ -25,7 +29,16 @@ export function Post({ postData }: { postData: PostData }) {
 
 const components: PortableTextComponents = {
   marks: {},
+  types: {
+    [QUOTE_TYPE]: TimelineQuote,
+  },
   block: {
+    normal: ({ children, value }) => <p style={indentStyle(value)}>{children}</p>,
+    h2: ({ children, value }) => (
+      <h2 className="mt-4 mb-2 text-2xl font-bold" style={indentStyle(value)}>
+        {children}
+      </h2>
+    ),
     blockquote: ({ children }) => {
       return <blockquote className="border-l-3 border-l-gray-400 p-2 my-2">{children}</blockquote>;
     },

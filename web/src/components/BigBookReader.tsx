@@ -5,6 +5,7 @@ import { type Settings } from './table-of-contents/ReaderSettingsMenu';
 import { LoginDialog } from './LoginDialog';
 import { PromptLoginContext } from '@/lib/hooks/usePromptLogin';
 import { BookProgressProvider } from '@/lib/hooks/BookProgressProvider';
+import { ReaderNavbar } from './ReaderNavbar';
 
 export function BigBookReader() {
   const contentRef = useRef<HTMLDivElement>(null);
@@ -37,22 +38,18 @@ export function BigBookReader() {
 
   const closeMenu = () => setMenuOpen(false);
 
+  // The book renders after the browser has already looked for `#chapter`, so jump there ourselves.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (id) document.getElementById(id)?.scrollIntoView();
+  }, []);
+
   return (
     <BookProgressProvider contentRef={contentRef}>
       <PromptLoginContext value={promptLogin}>
-        <div className={`flex flex-col subpixel-antialiased ${settings.font}`}>
+        <div className={`flex flex-col subpixel-antialiased pt-(--reader-nav-height) md:pt-0 ${settings.font}`}>
           <LoginDialog loginPrompted={loginPrompted} prompt={prompt} setLoginPrompted={setLoginPrompted} />
-          <header id="navbar" className={`${menuOpen ? 'hidden' : ''} fixed top-0 left-0 right-0 z-50`}>
-            <div className="max-w-7xl mx-auto px-4 flex flex-row-reverse justify-between bg-none">
-              <button
-                id="menu"
-                onClick={() => setMenuOpen(!menuOpen)}
-                className="cursor-pointer w-fit px-2 mt-4 h-10 rounded-lg bg-(--color-background) dark:text-taupe-400 dark:border-taupe-400 font-serif border"
-              >
-                Menu
-              </button>
-            </div>
-          </header>
+          <ReaderNavbar menuOpen={menuOpen} toggleMenu={() => setMenuOpen(!menuOpen)} />
 
           <div
             id="backdrop"

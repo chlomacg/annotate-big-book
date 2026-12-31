@@ -1,5 +1,6 @@
 import { authClient } from '@/lib/backend';
 import { MinimalDialog } from './my-ui/Dialog';
+import { ONBOARDING_PATH } from '../../../api/src/shared/routing';
 
 export function LoginDialog({
   loginPrompted,
@@ -16,6 +17,7 @@ export function LoginDialog({
     await authClient.signIn.social({
       provider: 'google',
       callbackURL,
+      newUserCallbackURL: new URL(ONBOARDING_PATH, callbackURL).href,
     });
   };
   return (

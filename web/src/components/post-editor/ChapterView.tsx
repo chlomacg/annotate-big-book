@@ -8,12 +8,14 @@ type Props = {
   chapter: Chapter;
   selected: Range[];
   focus: Range | null; // search match to scroll to
-  onAdd: (range: Range) => void;
-  onRemove: (range: Range) => void;
+  onAdd?: (range: Range) => void;
+  onRemove?: (range: Range) => void;
+  /** Show the passages without letting them be changed. `focus` is then drawn as the current passage. */
+  readOnly?: boolean;
 };
 
 /** Click a first word, then a last word. Click a highlighted word to remove that passage. */
-export function ChapterView({ chapter, selected, focus, onAdd, onRemove }: Props) {
+export function ChapterView({ chapter, selected, focus, onAdd, onRemove, readOnly = false }: Props) {
   const [anchor, setAnchor] = useState<number | null>(null);
   const [hover, setHover] = useState<number | null>(null);
   const [cursor, setCursor] = useState(focus?.[0] ?? 0);
@@ -35,12 +37,12 @@ export function ChapterView({ chapter, selected, focus, onAdd, onRemove }: Props
       setCursor(index);
       // Footnotes are numbered after the body, so a passage can't join the two.
       if (anchor !== null && anchor < chapter.bodyLength === index < chapter.bodyLength) {
-        onAdd([Math.min(anchor, index), Math.max(anchor, index)]);
+        onAdd?.([Math.min(anchor, index), Math.max(anchor, index)]);
         setAnchor(null);
         return;
       }
       const existing = anchor === null && selected.find(([a, b]) => index >= a && index <= b);
-      if (existing) onRemove(existing);
+      if (existing) onRemove?.(existing);
       else {
         setAnchor(index);
         setHover(index); // drop the previous passage's hover position
@@ -76,6 +78,7 @@ export function ChapterView({ chapter, selected, focus, onAdd, onRemove }: Props
       block={block}
       words={chapter.words}
       footnote={footnote}
+      readOnly={readOnly}
       selected={clip(selected, block)}
       pending={clip(pending ? [pending] : [], block)}
       match={clip(focus ? [focus] : [], block)}
@@ -130,7 +133,7 @@ export function ChapterView({ chapter, selected, focus, onAdd, onRemove }: Props
   return (
     <div
       ref={container}
-      onKeyDown={onKeyDown}
+      onKeyDown={readOnly ? undefined : onKeyDown}
       className="mx-auto max-w-2xl font-serif text-lg leading-8 text-pretty wrap-anywhere hyphens-auto lg:wrap-normal"
     >
       {!chapter.layout.some((item) => item.kind === 'title') && <Title>{chapter.title}</Title>}
@@ -157,6 +160,7 @@ type WordsProps = {
   block: Block;
   words: Word[];
   footnote: boolean;
+  readOnly: boolean;
   selected: string;
   pending: string;
   match: string;
@@ -167,24 +171,35 @@ type WordsProps = {
 };
 
 const Words = memo(function Words(props: WordsProps) {
-  const { block, words, footnote, selected, pending, match, cursor, tabStart, onPick, onHover } = props;
+  const { block, words, footnote, readOnly, selected, pending, match, cursor, tabStart, onPick, onHover } = props;
   return words.slice(block.start, block.end + 1).map((word, offset) => {
     const i = block.start + offset;
     const isSelected = within(selected, i);
+    const isCurrent = readOnly && within(match, i);
     const tone = within(pending, i)
       ? 'bg-primary/65'
-      : isSelected
+      : isCurrent
         ? 'bg-primary text-primary-foreground'
-        : within(match, i)
-          ? 'underline decoration-primary decoration-2 underline-offset-4'
-          : 'hover:bg-secondary';
+        : readOnly
+          ? isSelected
+            ? 'bg-primary/25'
+            : ''
+          : isSelected
+            ? 'bg-primary text-primary-foreground'
+            : within(match, i)
+              ? 'underline decoration-primary decoration-2 underline-offset-4'
+              : 'hover:bg-secondary';
     // Keep the space highlighted between two highlighted words.
     const space =
       within(pending, i) && within(pending, i + 1)
         ? 'bg-primary/25'
-        : isSelected && within(selected, i + 1)
+        : isCurrent && within(match, i + 1)
           ? 'bg-primary'
-          : '';
+          : isSelected && within(selected, i + 1)
+            ? readOnly
+              ? 'bg-primary/25'
+              : 'bg-primary'
+            : '';
     const newPage = word.page !== null && (i === 0 || words[i - 1].page !== word.page);
     return (
       <span key={i}>
@@ -195,12 +210,14 @@ const Words = memo(function Words(props: WordsProps) {
         )}
         <span
           data-word={i}
-          role="button"
-          aria-pressed={isSelected}
-          tabIndex={cursor === i || (cursor === -1 && tabStart && offset === 0) ? 0 : -1}
-          className={`cursor-pointer ${tone}`}
-          onClick={() => onPick(i)}
-          onMouseEnter={onHover && (() => onHover(i))}
+          className={readOnly ? tone : `cursor-pointer ${tone}`}
+          {...(!readOnly && {
+            role: 'button',
+            'aria-pressed': isSelected,
+            tabIndex: cursor === i || (cursor === -1 && tabStart && offset === 0) ? 0 : -1,
+            onClick: () => onPick(i),
+            onMouseEnter: onHover && (() => onHover(i)),
+          })}
         >
           {word.runs.map((run, r) => (run.italic ? <em key={r}>{run.text}</em> : run.text))}
         </span>

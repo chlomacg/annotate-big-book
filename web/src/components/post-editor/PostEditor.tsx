@@ -11,34 +11,25 @@ import {
   type Editor,
   type PortableTextBlock,
 } from '@portabletext/editor';
-import { defineBehavior, execute } from '@portabletext/editor/behaviors';
-import { BehaviorPlugin, EditorRefPlugin, NodePlugin } from '@portabletext/editor/plugins';
+import { defineBehavior, execute, forward, raise } from '@portabletext/editor/behaviors';
+import { BehaviorPlugin, NodePlugin } from '@portabletext/editor/plugins';
 import * as selectors from '@portabletext/editor/selectors';
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useId, useState } from 'react';
+import { IndentDecrease, IndentIncrease } from 'lucide-react';
+import { indentStyle } from '@/lib/post-editor/indent';
+import { trimPortableTextBlocks } from '@/lib/utils';
 import { LIMITS } from '@/lib/post-editor/limits';
 import { QUOTE_TYPE, resolveQuote, toSubmission, type QuoteRef } from '@/lib/post-editor/post';
 import { QuotePicker } from './QuotePicker';
 import { QuoteText } from './QuoteText';
 
-import bigBook from '@/bigBook.json';
-import { buildBook, type Book, type BookSource } from '@/lib/post-editor/bookModel';
-import type { BookJson } from '../../../books/scripts/lib/parsedText';
-import { useMutation } from '@tanstack/react-query';
-import { queryClient, trpc } from '@/lib/backend';
-import { toast } from 'sonner';
+import { books } from '@/lib/post-editor/books';
 
-/**
- * To add a book: drop its BookJson file in this folder and add an entry here.
- * `id` is saved inside posts, so don't change it afterwards.
- */
-const sources: BookSource[] = [{ id: 'big-book', title: 'Alcoholics Anonymous', data: bigBook as unknown as BookJson }];
-
-const books: Book[] = sources.map(buildBook);
-
-const STORAGE_KEY = 'quote-post-draft';
+const POST_DRAFT_KEY = 'quote-post-draft';
 
 // No "blockquote" style on purpose: quotes can only come from the picker.
 const schemaDefinition = defineSchema({
+  block: { fields: [{ name: 'indent', type: 'number' }] },
   styles: [{ name: 'normal' }, { name: 'h2' }],
   decorators: [{ name: 'strong' }, { name: 'em' }],
   blockObjects: [
@@ -104,11 +95,11 @@ const nodes = [
     type: 'block',
     render: ({ attributes, children, node }) =>
       node.style === 'h2' ? (
-        <h2 {...attributes} className="mt-4 mb-2 text-2xl font-bold">
+        <h2 {...attributes} className="mt-4 mb-2 text-2xl font-bold" style={indentStyle(node)}>
           {children}
         </h2>
       ) : (
-        <p {...attributes} className="mb-3">
+        <p {...attributes} className="mb-3" style={indentStyle(node)}>
           {children}
         </p>
       ),
@@ -132,10 +123,25 @@ const behaviors = [
     },
     actions: [(_, { path }) => [execute({ type: 'delete.block', at: path })]],
   }),
+  // A new line stays at the indent level of the one above it.
+  defineBehavior({
+    on: 'insert.break',
+    guard: ({ snapshot }) => {
+      const indent = (selectors.getFocusTextBlock(snapshot)?.node as { indent?: number } | undefined)?.indent;
+      return indent ? { indent } : false;
+    },
+    actions: [
+      ({ event }) => [forward(event)],
+      ({ snapshot }, { indent }) => {
+        const block = selectors.getFocusTextBlock(snapshot);
+        return block ? [raise({ type: 'block.set', at: block.path, props: { indent } })] : [];
+      },
+    ],
+  }),
 ];
 
 const buttonClass =
-  'rounded-md px-3 py-1.5 text-sm hover:bg-muted aria-pressed:bg-primary aria-pressed:text-primary-foreground';
+  'rounded-md px-2 sm:px-3 py-1.5 text-sm hover:bg-muted aria-pressed:bg-primary aria-pressed:text-primary-foreground';
 
 function ToggleButton({ kind, name, label }: { kind: 'decorator' | 'style'; name: string; label: string }) {
   const editor = useEditor();
@@ -161,6 +167,92 @@ function ToggleButton({ kind, name, label }: { kind: 'decorator' | 'style'; name
   );
 }
 
+/** Moves every selected text block one level in (+1) or out (-1). */
+function changeIndent(editor: Editor, delta: 1 | -1) {
+  for (const { node, path } of selectors.getSelectedTextBlocks(editor.getSnapshot())) {
+    const level = Number((node as { indent?: number }).indent ?? 0);
+    const next = Math.max(0, Math.min(LIMITS.indent, level + delta));
+    if (next === level) continue;
+    if (next === 0) editor.send({ type: 'block.unset', at: path, props: ['indent'] });
+    else editor.send({ type: 'block.set', at: path, props: { indent: next } });
+  }
+}
+
+function IndentButton({ delta, label, children }: { delta: 1 | -1; label: string; children: React.ReactNode }) {
+  const editor = useEditor();
+  return (
+    <button
+      type="button"
+      className={buttonClass}
+      aria-label={label}
+      title={label}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={() => {
+        editor.send({ type: 'focus' });
+        changeIndent(editor, delta);
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Keys that edit the text or move the cursor. */
+const usesTheEditor = (e: React.KeyboardEvent) =>
+  (e.key.length === 1 && !e.ctrlKey && !e.metaKey) ||
+  /^(Arrow|Page|Home$|End$|Enter$|Backspace$|Delete$|Process$)/.test(e.key);
+
+/**
+ * The text area. Tab indents only once the person has typed or moved the cursor,
+ * so someone tabbing through the page isn't caught here. Escape always leaves.
+ */
+function Editable({ placeholder, compact }: { placeholder: string; compact: boolean }) {
+  const editor = useEditor();
+  const [tabIndents, setTabIndents] = useState(false);
+  const hintId = useId();
+  const use = () => setTabIndents(true);
+
+  return (
+    <div
+      onFocus={(e) => !e.currentTarget.contains(e.relatedTarget) && setTabIndents(false)}
+      // The click that focuses the editor doesn't count; a later one moves the cursor.
+      onPointerDown={(e) => e.currentTarget.contains(document.activeElement) && use()}
+      onPaste={use}
+      onCut={use}
+      onDrop={use}
+      onKeyDownCapture={(e) => {
+        const target = e.target as HTMLElement;
+        if (!target.isContentEditable) return; // e.g. the buttons on a quote
+        if (e.key === 'Escape') {
+          e.preventDefault(); // also stops a surrounding drawer from closing
+          e.stopPropagation();
+          setTabIndents(false);
+          target.blur();
+        } else if (e.key === 'Tab') {
+          if (!tabIndents || e.ctrlKey || e.altKey || e.metaKey) return;
+          e.preventDefault();
+          e.stopPropagation();
+          changeIndent(editor, e.shiftKey ? -1 : 1);
+        } else if (usesTheEditor(e)) {
+          use();
+        }
+      }}
+    >
+      <PortableTextEditable
+        aria-label="Post body"
+        aria-describedby={hintId}
+        className={`${compact ? 'min-h-32' : 'min-h-72'} p-4 outline-none focus:ring-2 focus:ring-inset focus:ring-primary/60`}
+        renderPlaceholder={() => <span className="text-muted-foreground p-4">{placeholder}</span>}
+      />
+      <p id={hintId} className="border-t border-border px-4 py-1 text-xs text-muted-foreground">
+        {tabIndents
+          ? 'Tab indents, Shift+Tab outdents, Esc leaves the editor.'
+          : 'Type or move the cursor to use Tab for indenting.'}
+      </p>
+    </div>
+  );
+}
+
 /** Reports the live document. (`mutation` events are batched and can lag behind a reload.) */
 function ValueListener({ onChange }: { onChange: (value: PortableTextBlock[]) => void }) {
   const value = useEditorSelector(useEditor(), (snapshot) => snapshot.context.value);
@@ -168,7 +260,7 @@ function ValueListener({ onChange }: { onChange: (value: PortableTextBlock[]) =>
   return null;
 }
 
-function Workspace() {
+function Workspace({ placeholder, compact }: { placeholder: string; compact: boolean }) {
   const editor = useEditor();
   const [target, setTarget] = useState<Target | null>(null);
 
@@ -193,13 +285,19 @@ function Workspace() {
   return (
     <OpenPicker.Provider value={setTarget}>
       <div className="rounded-xl border border-input bg-card text-card-foreground shadow-sm">
-        <div className="flex flex-wrap gap-1 border-b border-border p-2">
+        <div className="flex flex-wrap gap-0.5 border-b border-border p-1.5 sm:gap-1 sm:p-2">
           <ToggleButton kind="style" name="h2" label="Heading" />
           <ToggleButton kind="decorator" name="strong" label="Bold" />
           <ToggleButton kind="decorator" name="em" label="Italic" />
+          <IndentButton delta={-1} label="Decrease indent">
+            <IndentDecrease className="size-5" />
+          </IndentButton>
+          <IndentButton delta={1} label="Increase indent">
+            <IndentIncrease className="size-5" />
+          </IndentButton>
           <button
             type="button"
-            className="ml-auto rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+            className="ml-auto rounded-md bg-primary px-2 sm:px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
             onClick={() => setTarget({})}
           >
             + Quote
@@ -207,11 +305,7 @@ function Workspace() {
         </div>
         <NodePlugin nodes={nodes} />
         <BehaviorPlugin behaviors={behaviors} />
-        <PortableTextEditable
-          aria-label="Post body"
-          className="min-h-72 p-4 outline-none"
-          renderPlaceholder={() => <span className="text-muted-foreground p-4">Write your post…</span>}
-        />
+        <Editable placeholder={placeholder} compact={compact} />
       </div>
       {target && <QuotePicker books={books} initial={target.initial} onSave={save} onClose={() => setTarget(null)} />}
     </OpenPicker.Provider>
@@ -220,9 +314,11 @@ function Workspace() {
 
 type Draft = { title: string; body?: PortableTextBlock[] };
 
-function loadDraft(): Draft {
+function loadDraft(key: string): Draft {
   try {
-    const draft = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
+    const draft = JSON.parse(localStorage.getItem(key) ?? 'null');
+    // Older versions saved just the blocks when asking someone to sign in.
+    if (Array.isArray(draft)) return { title: '', body: draft };
     if (draft) return draft;
   } catch {
     // Storage blocked or corrupted: start empty.
@@ -230,37 +326,70 @@ function loadDraft(): Draft {
   return { title: '' };
 }
 
-export function PostEditor({ sendPost }: { sendPost: (post: PortableTextBlock[]) => void }) {
-  const [initial] = useState(loadDraft);
+/** Forgets a saved draft. */
+function removeDraft(key: string) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Storage blocked: there was nothing saved.
+  }
+}
+
+/** `sendPost` resolves to true once the post is saved. Until then the text stays put. */
+export function PostEditor({
+  sendPost,
+  draftKey = POST_DRAFT_KEY,
+  submitLabel = 'Post',
+  placeholder = 'Write your post…',
+  compact = false,
+}: {
+  sendPost: (post: PortableTextBlock[]) => Promise<boolean>;
+  draftKey?: string;
+  submitLabel?: string;
+  placeholder?: string;
+  compact?: boolean;
+}) {
+  const [initial, setInitial] = useState(() => loadDraft(draftKey));
   const [body, setBody] = useState(initial.body);
+  const [editorKey, setEditorKey] = useState(0);
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
+    // Nothing written means no draft.
+    if (trimPortableTextBlocks(body ?? []).length === 0) return removeDraft(draftKey);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ body }));
+      localStorage.setItem(draftKey, JSON.stringify({ body }));
     } catch {
       // Autosave is best-effort.
     }
-  }, [body]);
+  }, [body, draftKey]);
 
   const post = toSubmission(body ?? []);
   const quoteCount = post.body.filter((block) => block._type === QUOTE_TYPE).length;
 
-  const editorRef = useRef<Editor>(null);
-
-  const clearEditor = () => {
-    editorRef.current?.send({
-      type: 'update value',
-      value: undefined,
-    });
+  const submit = () => {
+    if (!body || sending) return;
+    setSending(true);
+    sendPost(body)
+      .then((sent) => {
+        if (!sent) return;
+        removeDraft(draftKey); // here as well: the editor may have been closed while sending
+        setInitial({ title: '' });
+        setBody(undefined);
+        setEditorKey((key) => key + 1); // a fresh, empty editor
+      })
+      .finally(() => setSending(false));
   };
 
   return (
-    <main className="mx-auto w-full px-4 py-10">
-      <EditorProvider initialConfig={{ schemaDefinition, initialValue: initial.body }}>
-        <EditorRefPlugin ref={editorRef} />
-        <ValueListener onChange={setBody} />
-        <Workspace />
-      </EditorProvider>
+    <div className={compact ? 'w-full' : 'mx-auto w-full px-4 py-10'}>
+      {/* Locked while sending, so nothing typed in the meantime gets cleared. */}
+      <div inert={sending}>
+        <EditorProvider key={editorKey} initialConfig={{ schemaDefinition, initialValue: initial.body }}>
+          <ValueListener onChange={setBody} />
+          <Workspace placeholder={placeholder} compact={compact} />
+        </EditorProvider>
+      </div>
 
       {quoteCount > LIMITS.quotes && (
         <p role="alert" className="mt-3 text-sm text-destructive">
@@ -270,17 +399,13 @@ export function PostEditor({ sendPost }: { sendPost: (post: PortableTextBlock[])
       <div className="mt-4 flex flex-row-reverse items-center gap-3">
         <button
           type="button"
-          className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-          onClick={() => {
-            if (body) {
-              sendPost(body);
-              clearEditor();
-            }
-          }}
+          className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+          disabled={sending}
+          onClick={submit}
         >
-          Post
+          {sending ? 'Sending…' : submitLabel}
         </button>
       </div>
-    </main>
+    </div>
   );
 }
