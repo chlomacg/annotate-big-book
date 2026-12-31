@@ -1,12 +1,24 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Dices, MessagesSquare } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { FEED_PATH } from '../../../../api/src/shared/routing';
-import { titlesAndLinks, type Setter } from '@/lib/utils';
+import { shallowEqual, titlesAndLinks, type Setter } from '@/lib/utils';
+import { storeSettings } from '@/lib/readerSettings';
 import { ReaderSettingsMenu, type Settings } from './ReaderSettingsMenu';
 import { SidebarHeader } from './SidebarHeader';
 import { TocList } from './TocList';
 import { useChapterRoulette } from '@/lib/hooks/useChapterRoulette';
+
+/** Chapter titles are one size smaller than the reading text. */
+const TITLE_SIZE = {
+  'text-sm': 'text-xs',
+  'text-base': 'text-sm',
+  'text-lg': 'text-base',
+  'text-xl': 'text-lg',
+  'text-2xl': 'text-xl',
+} as const;
+
+const APPLY_AFTER_MS = 2000;
 
 const ALL_LINKS = titlesAndLinks.flatMap((el) => (Array.isArray(el) ? el.slice(1).map(({ link }) => link) : el.link));
 
@@ -15,15 +27,54 @@ export function TableOfContents({
   closeMenu,
   settings,
   saveSettings,
+  onLogIn,
 }: {
   open: boolean;
   closeMenu: () => void;
   settings: Settings;
   saveSettings: Setter<Settings>;
+  onLogIn: () => void;
 }) {
   const [settingsPaneOpen, setSettingsPaneOpen] = useState(false);
   const [unsavedSettings, setUnsavedSettings] = useState(settings);
   const navRef = useRef<HTMLElement>(null);
+
+  // Save once the settings have been left alone for a moment.
+  useEffect(() => {
+    if (shallowEqual(settings, unsavedSettings)) return;
+    const timer = setTimeout(() => saveSettings(unsavedSettings), APPLY_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [settings, unsavedSettings, saveSettings]);
+
+  // Leaving the page before then still keeps the change.
+  const latest = useRef(unsavedSettings);
+  useEffect(() => {
+    latest.current = unsavedSettings;
+  }, [unsavedSettings]);
+  useEffect(() => {
+    const flush = () => storeSettings(latest.current);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      flush();
+    };
+  }, []);
+
+  // A typeface can't be tweened, so fade the list in with the new one.
+  const shownFont = useRef(unsavedSettings.font);
+  useEffect(() => {
+    if (shownFont.current === unsavedSettings.font) return;
+    shownFont.current = unsavedSettings.font;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    navRef.current?.animate([{ opacity: 0.1 }, { opacity: 1 }], { duration: 350, easing: 'ease-out' });
+  }, [unsavedSettings.font]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => e.key === 'Escape' && closeMenu();
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, closeMenu]);
 
   const openAllSubMenus = useCallback(() => {
     navRef.current?.querySelectorAll('details').forEach((el) => {
@@ -40,22 +91,29 @@ export function TableOfContents({
   return (
     <aside
       id="sidebar"
-      className={`${open ? '' : 'translate-x-full'} ${unsavedSettings.font} ${unsavedSettings.fontSize} bg-(--color-background) z-60 overflow-y-auto fixed inset-y-0 right-0 w-76 transform transition-transform duration-300 ease-in-out`}
+      inert={!open}
+      className={`${open ? '' : 'translate-x-full'} ${unsavedSettings.font} bg-background z-60 overflow-y-auto fixed inset-y-0 right-0 w-76 transform transition-transform duration-300 ease-in-out`}
     >
-      <SidebarHeader onToggleSettings={() => setSettingsPaneOpen((prev) => !prev)} onClose={closeMenu} />
+      <SidebarHeader
+        onToggleSettings={() => setSettingsPaneOpen((prev) => !prev)}
+        onClose={closeMenu}
+        onLogIn={onLogIn}
+      />
 
       <ReaderSettingsMenu
         menuOpen={settingsPaneOpen}
         settings={settings}
-        saveSettings={saveSettings}
         unsavedSettings={unsavedSettings}
         setUnsavedSettings={setUnsavedSettings}
       />
 
-      <nav className="bg-(--color-background) space-y-4 px-4 z-20" ref={navRef}>
+      <nav
+        className={`bg-background space-y-4 px-4 pb-6 z-20 transition-[font-size,line-height] duration-300 motion-reduce:transition-none ${TITLE_SIZE[unsavedSettings.fontSize]}`}
+        ref={navRef}
+      >
         <Link
           to={FEED_PATH}
-          className="flex w-fit items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium bg-muted hover:bg-secondary text-secondary-foreground hover:text-foreground"
+          className="flex w-fit items-center gap-2 rounded-lg px-4 py-2.5 font-medium bg-muted hover:bg-secondary text-secondary-foreground hover:text-foreground"
         >
           <span>Go to the feed</span>
           <MessagesSquare />
@@ -63,7 +121,7 @@ export function TableOfContents({
 
         <button
           onClick={spin}
-          className="cursor-pointer flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium bg-muted hover:bg-secondary text-secondary-foreground hover:text-foreground"
+          className="cursor-pointer flex items-center gap-2 rounded-lg px-4 py-2.5 font-medium bg-muted hover:bg-secondary text-secondary-foreground hover:text-foreground"
         >
           <span>I'm feeling lucky</span>
           <Dices />

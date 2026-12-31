@@ -22,6 +22,7 @@ export function Menu({
     const onPointerDown = (e: PointerEvent) => !root.current?.contains(e.target as Node) && setOpen(false);
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      e.stopPropagation(); // only the menu closes, not whatever it sits in
       setOpen(false);
       button.current?.focus();
     };
@@ -54,7 +55,10 @@ export function Menu({
       {open && (
         <div
           id={panelId}
-          onClick={(e) => (e.target as HTMLElement).closest('a, button') && setOpen(false)}
+          onClick={(e) => {
+            const chosen = (e.target as HTMLElement).closest('a, button');
+            if (chosen && !chosen.hasAttribute('data-keep-open')) setOpen(false);
+          }}
           className="absolute right-0 z-50 mt-1.5 min-w-44 rounded-lg border border-border bg-card p-1 text-card-foreground shadow-lg"
         >
           {children}

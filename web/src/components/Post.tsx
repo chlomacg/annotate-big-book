@@ -15,7 +15,7 @@ export function Post({ postData }: { postData: PostData }) {
       <div className="flex flex-row justify-between">
         <div className="flex flex-col justify-center gap-1">
           <span className="text-sm font-bold">{postData.author_display_name}</span>
-          <span className="text-xs text-gray-500">@{postData.author_handle}</span>
+          <span className="text-xs text-muted-foreground">@{postData.author_handle}</span>
         </div>
         <PostTimestamp time={postData.created_at} />
       </div>
@@ -40,7 +40,7 @@ const components: PortableTextComponents = {
       </h2>
     ),
     blockquote: ({ children }) => {
-      return <blockquote className="border-l-3 border-l-gray-400 p-2 my-2">{children}</blockquote>;
+      return <blockquote className="border-l-3 border-l-input p-2 my-2">{children}</blockquote>;
     },
   },
 };

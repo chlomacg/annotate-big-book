@@ -110,9 +110,26 @@ const nodes = [
   defineBlockObject({ type: QUOTE_TYPE, render: (props) => <QuoteBlock {...props} /> }),
 ];
 
-// Backspace on an empty first line removes it. Without this, phones (which have no
-// forward-delete key) can't get rid of an empty line above a quote.
 const behaviors = [
+  // Backspace at the start of an indented line takes it out one level.
+  defineBehavior({
+    on: 'delete.backward',
+    guard: ({ snapshot }) => {
+      const block = selectors.getFocusTextBlock(snapshot);
+      if (!block || !selectors.isSelectionCollapsed(snapshot)) return false;
+      const indent = Number((block.node as { indent?: number }).indent ?? 0);
+      return indent > 0 && selectors.isAtTheStartOfBlock(block)(snapshot) ? { path: block.path, indent } : false;
+    },
+    actions: [
+      (_, { path, indent }) => [
+        indent > 1
+          ? raise({ type: 'block.set', at: path, props: { indent: indent - 1 } })
+          : raise({ type: 'block.unset', at: path, props: ['indent'] }),
+      ],
+    ],
+  }),
+  // Backspace on an empty first line removes it. Without this, phones (which have no
+  // forward-delete key) can't get rid of an empty line above a quote.
   defineBehavior({
     on: 'delete.backward',
     guard: ({ snapshot }) => {

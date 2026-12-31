@@ -47,17 +47,17 @@ export function InteractionButtons({
         aria-label="Like"
         aria-pressed={liked}
         disabled={like.isPending}
-        className="cursor-pointer group aria-pressed:text-[#ff0d5d]"
+        className="cursor-pointer group aria-pressed:text-like"
         onClick={() => (signedIn ? like.mutate({ postId, likeState: !liked }) : promptLogin())}
       >
-        <HeartIcon className="size-6 stroke-[1.75] group-aria-pressed:fill-[#ff0d5d]" />
+        <HeartIcon className="size-6 stroke-[1.75] group-aria-pressed:fill-like" />
       </button>
       <button
         type="button"
         aria-label="Repost"
         aria-pressed={reposted}
         disabled={repost.isPending}
-        className="cursor-pointer aria-pressed:text-[#1a9c3e] dark:aria-pressed:text-[#66d973]"
+        className="cursor-pointer aria-pressed:text-repost"
         onClick={() => (signedIn ? repost.mutate({ postId, repostState: !reposted }) : promptLogin())}
       >
         <RefreshCw size="22px" />
@@ -70,7 +70,7 @@ export function InteractionButtons({
         onClick={onReply}
       >
         <MessageSquare size="22px" />
-        {replyCount > 0 && <span className="dark:text-gray-400">{replyCount}</span>}
+        {replyCount > 0 && <span className="text-muted-foreground">{replyCount}</span>}
       </button>
     </div>
   );

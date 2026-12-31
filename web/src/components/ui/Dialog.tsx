@@ -36,18 +36,18 @@ export function MinimalDialog({ open, onClose, title, children }: DialogProps) {
 
       {/* Dialog Panel: fade & scale the panel independently */}
       <div
-        className={`relative z-10 w-full max-w-md rounded-lg p-6 shadow-xl bg-primary-foreground dark:border dark:border-zinc-800 transition-all duration-200 ${
+        className={`relative z-10 w-full max-w-md rounded-lg p-6 shadow-xl bg-card text-card-foreground border border-border transition-all duration-200 ${
           open ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
         }`}
       >
         <div className="flex items-center font-sans justify-between mb-4">
-          <h2 id="dialog-title" className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+          <h2 id="dialog-title" className="text-lg font-semibold ">
             {title}
           </h2>
           <button
             onClick={onClose}
             aria-label="Close"
-            className="text-zinc-400 cursor-pointer hover:text-zinc-600 dark:hover:text-zinc-200"
+            className="text-muted-foreground cursor-pointer hover:text-foreground"
           >
             ✕
           </button>

@@ -8,5 +8,5 @@ export function PostTimestamp({ time }: { time: Date }) {
   // We don't use diff.toString(0) because we want no space between the quantity and unit
   const age = diffMs < 1000 ? '0s' : `${diff.quantity.toFixed(0)}${diff.unit.toString()}`;
 
-  return <div className="text-sm text-gray-500">{age}</div>;
+  return <div className="text-sm text-muted-foreground">{age}</div>;
 }

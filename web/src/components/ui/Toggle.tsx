@@ -6,7 +6,7 @@ export function Toggle({ state, onToggle, id }: { state: boolean; onToggle: () =
         type="checkbox"
         onClick={onToggle}
         defaultChecked={state}
-        className="peer appearance-none w-11 h-5 bg-muted rounded-full checked:bg-checked cursor-pointer transition-colors duration-300"
+        className="peer appearance-none w-11 h-5 bg-muted border border-input rounded-full checked:bg-checked cursor-pointer transition-colors duration-300"
       />
       <label
         htmlFor={id}

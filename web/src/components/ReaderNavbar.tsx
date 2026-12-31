@@ -61,7 +61,7 @@ export function ReaderNavbar({ menuOpen, toggleMenu }: { menuOpen: boolean; togg
     <header
       ref={barRef}
       id="navbar"
-      className={`fixed top-0 left-0 right-0 z-20 md:z-50 border-b border-taupe-300 dark:border-taupe-700 bg-(--color-background) pt-[env(safe-area-inset-top)] md:border-0 md:bg-transparent ${menuOpen ? 'md:hidden' : ''}`}
+      className={`fixed top-0 left-0 right-0 z-20 md:z-50 border-b border-border bg-background pt-[env(safe-area-inset-top)] md:border-0 md:bg-transparent ${menuOpen ? 'md:hidden' : ''}`}
     >
       <nav className="h-14 px-2 grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center md:hidden">
         <button
@@ -90,7 +90,7 @@ export function ReaderNavbar({ menuOpen, toggleMenu }: { menuOpen: boolean; togg
         <button
           id="menu"
           onClick={toggleMenu}
-          className="cursor-pointer w-fit px-2 mt-4 h-10 rounded-lg bg-(--color-background) dark:text-taupe-400 dark:border-taupe-400 font-serif border"
+          className="cursor-pointer w-fit px-2 mt-4 h-10 rounded-lg bg-background border-input hover:bg-muted font-serif border"
         >
           Menu
         </button>

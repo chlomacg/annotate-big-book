@@ -6,7 +6,7 @@ export function ResentmentsTable({ index }: { index: number }) {
   const globalIndex = toGlobalIndex(chapterId, index);
 
   return (
-    <table data-global-index={globalIndex} className="divide-y-2 divide-taupe-600 my-4">
+    <table data-global-index={globalIndex} className="divide-y-2 divide-input my-4">
       <thead>
         <tr>
           <th className="min-w-1/4 py-4">
@@ -20,7 +20,7 @@ export function ResentmentsTable({ index }: { index: number }) {
           </th>
         </tr>
       </thead>
-      <tbody className="table-auto divide-y-2 divide-taupe-600">
+      <tbody className="table-auto divide-y-2 divide-input">
         <tr>
           <td rowSpan={6}>Mr. Brown</td>
           <td rowSpan={2} className="max-w-2xs px-4 py-2">

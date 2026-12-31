@@ -45,7 +45,7 @@ export function ThreadDrawer({
       onClose={(e) => e.target === e.currentTarget && onClose()}
       onClick={(e) => e.target === e.currentTarget && onClose()}
       aria-label="Replies"
-      className="mx-auto mt-auto mb-0 h-[90dvh] max-h-none w-full max-w-2xl overflow-hidden rounded-t-2xl border border-border bg-background p-0 text-foreground shadow-2xl backdrop:bg-black/50 open:animate-slide-up motion-reduce:animate-none"
+      className="mx-auto mt-auto mb-0 h-[calc(100dvh-0.5rem)] max-h-none w-full max-w-2xl overflow-hidden rounded-t-2xl border border-border bg-background p-0 text-foreground shadow-2xl backdrop:bg-black/50 open:animate-slide-up motion-reduce:animate-none"
     >
       <div className="flex h-full flex-col">
         <header className="flex items-center gap-2 border-b border-border px-3 py-2">
@@ -105,49 +105,65 @@ function Thread({
     return true;
   };
 
+  // Start with the editor near the top; the post being answered is just above it.
+  const scroller = useRef<HTMLDivElement>(null);
+  const editorArea = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // A frame later, once the drawer has opened and has a size.
+    const frame = requestAnimationFrame(() => {
+      if (!scroller.current || !editorArea.current) return;
+      const offset = editorArea.current.getBoundingClientRect().top - scroller.current.getBoundingClientRect().top;
+      scroller.current.scrollTop += offset - 8;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-8">
+    <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
       <div className="flex flex-col gap-6 py-4">
         <Post postData={post} />
         <InteractionButtons postId={post.id} promptLogin={promptLogin} />
       </div>
 
-      {signedIn ? (
-        <PostEditor
-          sendPost={sendReply}
-          draftKey={`reply-draft:${post.id}`}
-          submitLabel="Reply"
-          placeholder="Write your reply…"
-          compact
-        />
-      ) : (
-        <button type="button" className="w-full cursor-pointer rounded-lg bg-muted py-3" onClick={promptLogin}>
-          Sign in to reply
-        </button>
-      )}
-      {error && (
-        <p role="alert" className="mt-2 text-sm text-destructive">
-          {error}
-        </p>
-      )}
-
-      <div className="mt-4 divide-y divide-border border-t border-border">
-        {replies.error && (
-          <LoadError
-            what="Replies couldn’t be loaded"
-            error={replies.error}
-            retry={replies.refetch}
-            retrying={replies.isFetching}
+      {/* At least a screenful, so there's always room to scroll the editor to the top. */}
+      <div ref={editorArea} className="min-h-full pb-8">
+        {signedIn ? (
+          <PostEditor
+            sendPost={sendReply}
+            draftKey={`reply-draft:${post.id}`}
+            submitLabel="Reply"
+            placeholder="Write your reply…"
+            compact
           />
+        ) : (
+          <button type="button" className="w-full cursor-pointer rounded-lg bg-muted py-3" onClick={promptLogin}>
+            Sign in to reply
+          </button>
         )}
-        {!replies.data && <PostSkeletons count={2} />}
-        {replies.data?.length === 0 && <p className="py-4 text-muted-foreground">No replies yet.</p>}
-        {replies.data?.map((data) => (
-          <div className="flex flex-col gap-6 py-4" key={data.id}>
-            <Post postData={data} />
-            <InteractionButtons postId={data.id} promptLogin={promptLogin} onReply={() => openReply(data)} />
-          </div>
-        ))}
+        {error && (
+          <p role="alert" className="mt-2 text-sm text-destructive">
+            {error}
+          </p>
+        )}
+
+        <div className="mt-4 divide-y divide-border border-t border-border">
+          {replies.error && (
+            <LoadError
+              what="Replies couldn’t be loaded"
+              error={replies.error}
+              retry={replies.refetch}
+              retrying={replies.isFetching}
+            />
+          )}
+          {!replies.data && <PostSkeletons count={2} />}
+          {replies.data?.length === 0 && <p className="py-4 text-muted-foreground">No replies yet.</p>}
+          {replies.data?.map((data) => (
+            <div className="flex flex-col gap-6 py-4" key={data.id}>
+              <Post postData={data} />
+              <InteractionButtons postId={data.id} promptLogin={promptLogin} onReply={() => openReply(data)} />
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

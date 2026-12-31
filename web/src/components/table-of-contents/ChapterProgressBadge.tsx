@@ -16,9 +16,9 @@ export function ChapterProgressBadge({ chapterId }: { chapterId: ChapterId }) {
 
   return (
     <span
-      className="text-xs font-sans"
+      className="text-[0.75em] font-sans"
       style={{
-        color: `color-mix(in oklab, #1bb739 ${greenMix}%, #cccccc ${100 - greenMix}%)`,
+        color: `color-mix(in oklab, var(--success) ${greenMix}%, var(--muted-foreground))`,
       }}
     >
       {percentage}%

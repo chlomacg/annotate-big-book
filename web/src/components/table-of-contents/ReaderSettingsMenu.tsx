@@ -5,13 +5,11 @@ import { StepperSlider } from '../ui/StepperSlider';
 export function ReaderSettingsMenu({
   menuOpen,
   settings,
-  saveSettings,
   unsavedSettings,
   setUnsavedSettings,
 }: {
   menuOpen: boolean;
   settings: Settings;
-  saveSettings: Setter<Settings>;
   unsavedSettings: Settings;
   setUnsavedSettings: Setter<Settings>;
 }) {
@@ -19,24 +17,16 @@ export function ReaderSettingsMenu({
   const setFontSize = (fontSize: FontSize) => setUnsavedSettings({ ...unsavedSettings, fontSize });
   const setFont = (font: Font) => setUnsavedSettings({ ...unsavedSettings, font });
 
-  const settingsChanged = !shallowEqual(settings, unsavedSettings);
+  const pending = !shallowEqual(settings, unsavedSettings);
 
   return (
     <div
-      className={`${menuOpen ? 'grid-rows-[1fr] border-b-muted-foreground) mb-4' : 'grid-rows-[0fr] border-b-background mb-0'} grid border-b-2 transition-all duration-500 ease-in-out mt-6 mx-8`}
+      className={`${menuOpen ? 'grid-rows-[1fr] border-b-border mb-4' : 'invisible grid-rows-[0fr] border-b-transparent mb-0'} grid border-b-2 transition-all duration-500 ease-in-out mt-6 mx-8`}
     >
       <div className="overflow-hidden flex flex-col">
-        <div className="flex flex-row-reverse">
-          <button
-            disabled={!settingsChanged}
-            onClick={() => {
-              saveSettings(unsavedSettings);
-            }}
-            className={`${settingsChanged ? 'cursor-pointer' : ''} w-fit px-3 py-1 rounded-sm bg-(--color-primary) text-primary-foreground disabled:bg-(--color-muted) disabled:text-(--color-muted-foreground)`}
-          >
-            Save Settings
-          </button>
-        </div>
+        <p role="status" className="text-right text-xs text-muted-foreground">
+          {pending ? 'Applying…' : 'Changes save automatically'}
+        </p>
         <div className="my-8 flex flex-col gap-6">
           <div className="mb-2 flex flex-row justify-between items-center">
             <span className="text-sm text-muted-foreground">A</span>
@@ -47,7 +37,7 @@ export function ReaderSettingsMenu({
                 setState={setFontSize}
                 name={'font-sizes'}
               />
-              <div className="absolute top-4 flex justify-between w-full px-1.5 mt-2 text-xs text-gray-500">
+              <div className="absolute top-4 flex justify-between w-full px-1.5 mt-2 text-xs">
                 {fontSizes.map((_, i) => (
                   <span className="w-px h-1.5 bg-muted-foreground mb-1" key={i} />
                 ))}

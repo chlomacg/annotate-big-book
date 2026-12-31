@@ -17,8 +17,8 @@ const bookJson = bookJsonRaw as unknown as BookJson;
 
 export function BigBookContent() {
   return (
-    <div className="bg-(--color-background)">
-      <div className="flex h-[85vh] w-full bg-(--color-background) z-60">
+    <div className="bg-background">
+      <div className="flex h-[85vh] w-full bg-background z-60">
         <h1 className="m-auto md:text-6xl text-5xl font-black font-serif text-center">ALCOHOLICS ANONYMOUS</h1>
       </div>
       <div className="md:max-w-2xl max-w-lg md:px-10 px-4 mx-auto mb-12 lg:wrap-normal wrap-anywhere text-pretty hyphens-auto">

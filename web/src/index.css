@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where(.dark, .dark *));
 
 ol.list-alpha-parentheses li::marker {
   content: '(' counter(list-item, lower-alpha) ')';
@@ -33,81 +33,79 @@ ol.list-alpha-parentheses li::marker {
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
-  --radius-4xl: calc(var(--radius) + 16px);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
   --color-checked: var(--checked);
   --color-checked-foreground: var(--checked-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-like: var(--like);
+  --color-repost: var(--repost);
+  --color-success: var(--success);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
 }
 
+/* Every color on the site comes from these two lists. */
 :root {
+  color-scheme: light;
   --radius: 0.625rem;
   /* Height of the reader's mobile top bar, including its border and any notch. */
   --reader-nav-height: calc(3.5rem + 1px + env(safe-area-inset-top));
-  --background: var(--color-taupe-100);
-  --foreground: var(--color-taupe-950);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.46635 0.24237 27.8);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: var(--color-taupe-300);
-  --secondary-foreground: var(--color-taupe-700);
-  --muted: var(--color-taupe-200);
-  --muted-foreground: oklch(0.556 0 0);
-  --checked: var(--color-emerald-600);
-  --checked-foreground: var(--color-taupe-200);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: var(--color-orange-800);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --background: #faf8f5;
+  --foreground: #1c1917;
+  --card: #ffffff;
+  --card-foreground: #1c1917;
+  --muted: #efebe6;
+  --muted-foreground: #514a44;
+  --secondary: #e3ddd6;
+  --secondary-foreground: #1c1917;
+  --primary: #a30f0f;
+  --primary-foreground: #ffffff;
+  --checked: #a30f0f;
+  --checked-foreground: #ffffff;
+  --destructive: #a8001c;
+  --like: #ad0049;
+  --repost: #0f622b;
+  --success: #0f622b;
+  --border: #d3cbc2;
+  --input: #7d746b;
+  --ring: #a30f0f;
 }
 
 .dark {
-  --background: var(--color-taupe-900);
-  --foreground: var(--color-taupe-100);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: var(--color-orange-800);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: var(--color-orange-200);
-  --muted: var(--color-taupe-700);
-  --muted-foreground: var(--color-taupe-400);
-  --checked: var(--color-orange-800);
-  --checked-foreground: var(--color-taupe-100);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: var(--color-orange-800);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  color-scheme: dark;
+  --background: #191614;
+  --foreground: #f2eee9;
+  --card: #23201d;
+  --card-foreground: #f2eee9;
+  --muted: #2c2825;
+  --muted-foreground: #c2b9b0;
+  --secondary: #3a3531;
+  --secondary-foreground: #f2eee9;
+  --primary: #ff8f80;
+  --primary-foreground: #1f0d0a;
+  --checked: #ff8f80;
+  --checked-foreground: #1f0d0a;
+  --destructive: #ffa095;
+  --like: #ff85b0;
+  --repost: #6fd991;
+  --success: #6fd991;
+  --border: #4a433d;
+  --input: #8f867d;
+  --ring: #ff8f80;
 }
 
 html {
-  background-color: var(--color-background);
+  background-color: var(--background);
 }
 
 @layer base {
@@ -117,4 +115,10 @@ html {
   body {
     @apply bg-background text-foreground;
   }
+}
+
+/* Switching between light and dark cross-fades the whole page. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.35s;
 }
