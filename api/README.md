@@ -13,6 +13,9 @@ Should you modify the schema via `src/db/schema.ts` and/or modify the debug data
 Run this before starting the new API code (back up first):
 `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/001_onboarding.sql`
 `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/002_replies.sql`
+`psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/003_follows.sql`
+`psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/004_privacy_bookmarks_quotes.sql`
+`psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/005_follow_requests.sql`
 
 ## Tests
 Needs a throwaway Postgres 18 database with "test" in its name. **It is wiped on every run.**

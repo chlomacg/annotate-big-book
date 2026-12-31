@@ -88,7 +88,8 @@ export function OnboardingPage() {
         {userId && <ProfilePicture userId={userId} />}
         <h1 className="text-2xl font-bold">Choose how you’ll appear</h1>
         <p className="text-sm text-muted-foreground">
-          Finish this step to use the site. You don’t need to use your real name, and you can’t change these later.
+          Finish this step to use the site. You don’t need to use your real name, and you can change these later in
+          Settings.
         </p>
       </header>
 

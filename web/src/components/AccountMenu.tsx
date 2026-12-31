@@ -1,8 +1,21 @@
 import { useId } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, LogIn, LogOut, Menu as MenuIcon, MessagesSquare, Moon, Sun } from 'lucide-react';
+import {
+  BookOpen,
+  LogIn,
+  LogOut,
+  Menu as MenuIcon,
+  MessagesSquare,
+  Moon,
+  Sun,
+  User,
+  Settings,
+  UserPlus,
+} from 'lucide-react';
+import { profilePath } from '@/lib/paths';
 import { FEED_PATH } from '../../../api/src/shared/routing';
-import { authClient } from '@/lib/backend';
+import { authClient, trpc } from '@/lib/backend';
+import { useQuery } from '@tanstack/react-query';
 import { signOut } from '@/lib/auth';
 import { useTheme } from '@/lib/theme';
 import ProfilePicture from './ProfilePicture';
@@ -24,6 +37,9 @@ export function AccountMenu({
   const user = authClient.useSession().data?.user;
   const { dark, toggleTheme } = useTheme();
   const themeId = useId();
+  const requests = useQuery(
+    trpc.user.requestCount.queryOptions(undefined, { enabled: !!user?.username, meta: { inline: true } }),
+  );
 
   return (
     <Menu
@@ -44,6 +60,21 @@ export function AccountMenu({
           <span className="block text-sm font-bold">{user.name}</span>
           <span className="block text-xs text-muted-foreground">@{user.username}</span>
         </div>
+      )}
+      {user?.username && (
+        <Link to={profilePath(user.username)} className={itemClass}>
+          <User className="size-4" /> Your profile
+        </Link>
+      )}
+      {user?.username && !!requests.data && (
+        <Link to={`${profilePath(user.username)}/follows?tab=requests`} className={itemClass}>
+          <UserPlus className="size-4" /> Follow requests ({requests.data})
+        </Link>
+      )}
+      {user?.username && (
+        <Link to="/settings" className={itemClass}>
+          <Settings className="size-4" /> Settings
+        </Link>
       )}
       {page === 'feed' ? (
         <Link to="/" className={itemClass}>

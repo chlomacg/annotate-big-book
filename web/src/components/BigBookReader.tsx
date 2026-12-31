@@ -8,7 +8,7 @@ import { BookProgressProvider } from '@/lib/hooks/BookProgressProvider';
 import { loadSettings, storeSettings } from '@/lib/readerSettings';
 import { ReaderNavbar } from './ReaderNavbar';
 import { ReaderFind, type Finder } from './ReaderFind';
-import { captureSpot } from '@/lib/readingSpot';
+import { captureSpot, keepSpotOnResize } from '@/lib/readingSpot';
 
 export function BigBookReader() {
   const contentRef = useRef<HTMLDivElement>(null);
@@ -31,6 +31,8 @@ export function BigBookReader() {
     // A font used for the first time arrives a moment later and reflows again.
     document.fonts.ready.then(restore);
   }, [settings]);
+
+  useEffect(() => keepSpotOnResize(contentRef.current!), []);
 
   const [finder, setFinder] = useState<Finder | null>(null);
   const closeFinder = useCallback(() => setFinder(null), []);

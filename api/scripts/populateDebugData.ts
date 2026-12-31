@@ -13,9 +13,9 @@ const db = new Kysely<DB>({
 
 async function populateDataForDebugging(db: Kysely<DB>) {
   const chloe = {
-    id: 'G6hNXbQZtYTt39SRvxFvzkMeMrGpi37T',
-    handle: 'mushchlo',
-    display: 'Chloe M',
+    id: 'G6hNXbQZtYTt39SRvxFvZkMeMrGpi37T',
+    handle: 'chlo3',
+    display: 'C. M.',
   };
   const billW = {
     id: 'b6qEHSoz6J3L6y6PbmSLgWl3k7Y5H8Ne',
@@ -38,7 +38,7 @@ async function populateDataForDebugging(db: Kysely<DB>) {
           {
             _type: 'span',
             _key: '5c5006ef0c7b',
-            text: 'H ello',
+            text: 'hello dears',
             marks: [],
           },
         ],

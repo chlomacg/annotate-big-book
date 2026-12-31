@@ -29,9 +29,115 @@
         });
       })();
     </script>
+
+    <!-- The loading screen. It sits inside #root, so the app's first render replaces it. -->
+    <style>
+      #loading {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        padding: 1rem;
+        /* The app's own colours once its stylesheet is in, these until then. */
+        background: var(--background, oklch(0.8231 0.0403 67.31));
+        color: var(--foreground, #1d1208);
+      }
+      html.dark #loading {
+        background: var(--background, #000);
+        color: var(--foreground, #ededed);
+      }
+      #loading svg {
+        width: min(75vw, 22rem);
+        height: auto;
+      }
+      #loading p {
+        margin: 0;
+        font:
+          600 1rem system-ui,
+          sans-serif;
+        letter-spacing: 0.35em;
+        /* The tracking adds space after the last letter; this keeps the word centred. */
+        padding-left: 0.35em;
+        text-transform: uppercase;
+        color: var(--muted-foreground, #47331f);
+        opacity: 0;
+        animation:
+          loading-in 0.5s 1.5s forwards,
+          loading-pulse 1.6s 2s ease-in-out infinite;
+      }
+      html.dark #loading p {
+        color: var(--muted-foreground, #b8b8b8);
+      }
+      #loading [role='alert'] {
+        font:
+          400 0.9rem system-ui,
+          sans-serif;
+        text-align: center;
+      }
+      /* The handwriting's strokes and dots. */
+      @keyframes loader-draw {
+        to {
+          stroke-dashoffset: var(--to);
+        }
+      }
+      @keyframes loader-show {
+        to {
+          opacity: 1;
+        }
+      }
+      @keyframes loading-in {
+        to {
+          opacity: 1;
+        }
+      }
+      @keyframes loading-pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.35;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        /* Show the finished word at once. */
+        #loading svg * {
+          animation-duration: 1ms !important;
+          animation-delay: 0s !important;
+        }
+        #loading p {
+          animation: none;
+          opacity: 1;
+        }
+      }
+    </style>
+    <script>
+      // If the app's own script can't be fetched, say so instead of pulsing forever.
+      window.addEventListener(
+        'error',
+        (event) => {
+          if (event.target?.tagName !== 'SCRIPT') return;
+          const loading = document.getElementById('loading');
+          if (!loading) return;
+          const message = document.createElement('div');
+          message.setAttribute('role', 'alert');
+          message.textContent = 'The site didn’t finish loading. Check your connection, then reload the page.';
+          loading.append(message);
+        },
+        true,
+      );
+    </script>
   </head>
   <body>
-    <div id="root" class="w-full h-full bg-background"></div>
+    <div id="root" class="w-full h-full bg-background">
+      <div id="loading" role="status" aria-label="Loading Annotations Anonymous">
+        <!--annotations-svg-->
+        <p aria-hidden="true">Anonymous</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

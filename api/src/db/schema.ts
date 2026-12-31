@@ -68,6 +68,8 @@ export const post = pgTable(
     content: jsonb().notNull(),
     // Set on replies; null for posts on the main timeline.
     parentId: uuid('parent_id'),
+    // Set on posts that quote another post.
+    quotedPostId: uuid('quoted_post_id'),
   },
   (table) => [
     foreignKey({
@@ -80,7 +82,13 @@ export const post = pgTable(
       foreignColumns: [table.id],
       name: 'post_parent_id_fkey',
     }),
+    foreignKey({
+      columns: [table.quotedPostId],
+      foreignColumns: [table.id],
+      name: 'post_quoted_post_id_fkey',
+    }),
     index('post_parent_id_idx').using('btree', table.parentId),
+    index('post_author_id_idx').using('btree', table.authorId, table.createdAt),
   ],
 );
 
@@ -118,6 +126,8 @@ export const user = pgTable(
     // Null only between Google sign-in and onboarding.
     username: varchar({ length: 24 }),
     onboarded: boolean().default(false).notNull(),
+    // A private account's posts, likes and reposts are returned only to its owner and approved followers.
+    private: boolean().default(false).notNull(),
     createdAt: timestamp('created_at', { mode: 'date' }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { mode: 'date' }).defaultNow().notNull(),
   },
@@ -191,6 +201,7 @@ export const like = pgTable(
       name: 'like_user_id_fkey',
     }),
     primaryKey({ columns: [table.postId, table.likerId], name: 'like_pkey' }),
+    index('like_liker_id_idx').using('btree', table.likerId, table.createdAt),
   ],
 );
 
@@ -215,5 +226,86 @@ export const repost = pgTable(
       name: 'repost_user_id_fkey',
     }),
     primaryKey({ columns: [table.reposterId, table.postId], name: 'repost_pkey' }),
+    index('repost_post_id_idx').using('btree', table.postId),
+  ],
+);
+
+export const follow = pgTable(
+  'follow',
+  {
+    followerId: text('follower_id').notNull(),
+    followeeId: text('followee_id').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.followerId],
+      foreignColumns: [user.id],
+      name: 'follow_follower_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.followeeId],
+      foreignColumns: [user.id],
+      name: 'follow_followee_id_fkey',
+    }).onDelete('cascade'),
+    primaryKey({ columns: [table.followerId, table.followeeId], name: 'follow_pkey' }),
+    index('follow_followee_id_idx').using('btree', table.followeeId),
+    check('follow_not_self', sql`${table.followerId} <> ${table.followeeId}`),
+  ],
+);
+
+export const bookmark = pgTable(
+  'bookmark',
+  {
+    userId: text('user_id').notNull(),
+    postId: uuid('post_id').notNull(),
+    // Seen only by the person who saved it.
+    note: text().default('').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [user.id],
+      name: 'bookmark_user_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.postId],
+      foreignColumns: [post.id],
+      name: 'bookmark_post_id_fkey',
+    }).onDelete('cascade'),
+    primaryKey({ columns: [table.userId, table.postId], name: 'bookmark_pkey' }),
+    check('bookmark_note_length', sql`char_length(${table.note}) <= 500`),
+  ],
+);
+
+// Asks to follow a private account. Approving one moves it to `follow`.
+export const followRequest = pgTable(
+  'follow_request',
+  {
+    requesterId: text('requester_id').notNull(),
+    targetId: text('target_id').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.requesterId],
+      foreignColumns: [user.id],
+      name: 'follow_request_requester_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.targetId],
+      foreignColumns: [user.id],
+      name: 'follow_request_target_id_fkey',
+    }).onDelete('cascade'),
+    primaryKey({ columns: [table.requesterId, table.targetId], name: 'follow_request_pkey' }),
+    index('follow_request_target_id_idx').using('btree', table.targetId, table.createdAt),
+    check('follow_request_not_self', sql`${table.requesterId} <> ${table.targetId}`),
   ],
 );

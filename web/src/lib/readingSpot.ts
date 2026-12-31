@@ -48,14 +48,41 @@ export function captureSpot(content: HTMLElement): (() => void) | null {
   const spot = last && Math.abs(window.scrollY - last.scrolledTo) < 2 ? last : find(content);
   if (!spot) return null;
 
-  // Otherwise the browser makes its own adjustment on top of ours.
-  const root = document.documentElement;
-  root.style.overflowAnchor = 'none';
-
   return () => {
     const moved = spot.target.getBoundingClientRect().top - barBottom() - spot.offset;
     window.scrollBy({ top: moved, behavior: 'instant' });
     last = { ...spot, scrolledTo: window.scrollY };
-    requestAnimationFrame(() => (root.style.overflowAnchor = ''));
+  };
+}
+
+/** Keeps the reader's place when the window changes width or a phone is turned. Returns a cleanup. */
+export function keepSpotOnResize(content: HTMLElement) {
+  // Otherwise the browser makes its own adjustment on top of ours.
+  const root = document.documentElement;
+  root.style.overflowAnchor = 'none';
+
+  // By the time a resize is reported the text has already moved, so note the spot ahead of time.
+  let width = content.clientWidth;
+  let restore = captureSpot(content);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const onScroll = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (content.clientWidth === width) restore = captureSpot(content);
+    }, 100);
+  };
+  const observer = new ResizeObserver(() => {
+    if (content.clientWidth === width) return;
+    width = content.clientWidth;
+    restore?.();
+  });
+  observer.observe(content);
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  return () => {
+    clearTimeout(timer);
+    observer.disconnect();
+    window.removeEventListener('scroll', onScroll);
+    root.style.overflowAnchor = '';
   };
 }

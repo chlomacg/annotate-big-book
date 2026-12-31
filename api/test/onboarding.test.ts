@@ -64,7 +64,7 @@ const paragraph = [
 ];
 
 beforeEach(async () => {
-  await sql`TRUNCATE "user", post, "like", repost, reading_progress, session, account, verification CASCADE`.execute(
+  await sql`TRUNCATE "user", post, "like", repost, reading_progress, follow, follow_request, bookmark, session, account, verification CASCADE`.execute(
     db,
   );
 });
@@ -80,7 +80,7 @@ describe('Google sign-in', () => {
   it('reuses an incomplete account on the next sign-in', async () => {
     await signInWithGoogle('one');
     const { cookie } = await signInWithGoogle('one');
-    await expect((await callerFor(cookie)).post.fetchMostRecent(10)).rejects.toThrow('Finish setting up your profile');
+    await expect((await callerFor(cookie)).post.explore(10)).rejects.toThrow('Finish setting up your profile');
     expect(await db.selectFrom('user').selectAll().execute()).toHaveLength(1);
     expect(await db.selectFrom('account').selectAll().execute()).toHaveLength(1);
   });
@@ -92,7 +92,7 @@ describe('Google sign-in', () => {
     const again = await signInWithGoogle('one');
     expect(again.redirect).toBe('http://localhost:5173/social');
     expect(await userByEmail('one')).toMatchObject({ name: 'Pseud O', username: 'pseud', image: null });
-    await expect((await callerFor(again.cookie)).post.fetchMostRecent(10)).resolves.toEqual([]);
+    await expect((await callerFor(again.cookie)).post.explore(10)).resolves.toEqual([]);
   });
 });
 
@@ -101,7 +101,7 @@ describe('access before onboarding', () => {
     const caller = await callerFor((await signInWithGoogle('one')).cookie);
     const id = '019c1ffd-4984-7fc6-8d75-553801220ffc';
     const calls = [
-      () => caller.post.fetchMostRecent(10),
+      () => caller.post.explore(10),
       () => caller.post.send(paragraph),
       () => caller.post.reply({ parentId: id, body: paragraph }),
       () => caller.post.fetchReplies(id),
@@ -204,7 +204,7 @@ describe('public data', () => {
     await (await callerFor(cookie)).post.send(paragraph);
 
     const visitor = await callerFor();
-    const [post] = await visitor.post.fetchMostRecent(10);
+    const [post] = await visitor.post.explore(10);
     expect(post).toMatchObject({ author_handle: 'pseud', author_display_name: 'Pseud O' });
 
     const user = await userByEmail('one');
@@ -221,7 +221,7 @@ describe('public data', () => {
       .values({ author_id: id, author_handle: '', author_display_name: '', content: sql`'[]'::jsonb` })
       .execute();
     const visitor = await callerFor();
-    expect(await visitor.post.fetchMostRecent(10)).toEqual([]);
+    expect(await visitor.post.explore(10)).toEqual([]);
     expect(await visitor.user.getUser(id)).toBeUndefined();
   });
 });
@@ -238,7 +238,7 @@ describe('post checking', () => {
   it('fills in quote text from the server copy of the book', async () => {
     const caller = await onboardedCaller();
     await caller.post.send([{ ...quote, text: 'made up', citation: 'made up', extra: 1 }]);
-    const [post] = await caller.post.fetchMostRecent(1);
+    const [post] = await caller.post.explore(1);
     expect(post.content[0]).toMatchObject({ text: expect.stringMatching(/^This is the/), ranges: '0-3' });
     expect(JSON.stringify(post.content)).not.toMatch(/made up|extra/);
   });
@@ -270,7 +270,7 @@ describe('replies and reactions', () => {
     const replyId = (await caller.post.reply({ parentId: id, body: [{ ...paragraph[0], indent: 2 }] }))!;
     await caller.post.reply({ parentId: replyId, body: paragraph });
 
-    expect((await caller.post.fetchMostRecent(10)).map((p) => p.id)).toEqual([id]);
+    expect((await caller.post.explore(10)).map((p) => p.id)).toEqual([id]);
     const replies = await caller.post.fetchReplies(id);
     expect(replies).toMatchObject([{ id: replyId, parent_id: id, content: [{ indent: 2 }] }]);
     expect(await caller.post.interactions.getStats(id)).toMatchObject({ replies: 1 });
@@ -298,5 +298,228 @@ describe('replies and reactions', () => {
     await caller.post.setLikeOnPost({ postId: id, likeState: false });
     await caller.post.setRepost({ postId: id, repostState: false });
     expect(await caller.post.interactions.byUser(id)).toMatchObject({ liked: false, reposted: false });
+  });
+});
+
+describe('following, timeline and profiles', () => {
+  async function member(sub: string) {
+    const { cookie } = await signInWithGoogle(sub);
+    await (await callerFor(cookie)).onboarding.complete({ handle: sub, displayName: sub.toUpperCase() });
+    const { id } = await userByEmail(sub);
+    return { id, caller: await callerFor(cookie) };
+  }
+  const ids = (posts: { id: string }[]) => posts.map((p) => p.id);
+
+  it('shows the timeline only from yourself and people you follow, newest activity first', async () => {
+    const [ann, bob, cat] = [await member('ann'), await member('bob'), await member('cat')];
+    const fromCat = await cat.caller.post.send(paragraph);
+    const fromBob = await bob.caller.post.send(paragraph);
+    const fromAnn = await ann.caller.post.send(paragraph);
+
+    expect(ids((await ann.caller.post.timeline({ limit: 10 })).items)).toEqual([fromAnn]);
+    await ann.caller.user.setFollow({ userId: bob.id, following: true });
+    expect(ids((await ann.caller.post.timeline({ limit: 10 })).items)).toEqual([fromAnn, fromBob]);
+
+    // Bob reposting Cat's older post brings it to the top, labelled, and only once.
+    await bob.caller.post.setRepost({ postId: fromCat, repostState: true });
+    const timeline = (await ann.caller.post.timeline({ limit: 10 })).items;
+    expect(ids(timeline)).toEqual([fromCat, fromAnn, fromBob]);
+    expect(timeline[0].reposted_by).toEqual({ handle: 'bob', name: 'BOB' });
+
+    await ann.caller.user.setFollow({ userId: bob.id, following: false });
+    expect(ids((await ann.caller.post.timeline({ limit: 10 })).items)).toEqual([fromAnn]);
+    await expect((await callerFor()).post.timeline({ limit: 10 })).rejects.toThrow('not signed in');
+  });
+
+  it('counts follows once and refuses following yourself or a stranger', async () => {
+    const [ann, bob] = [await member('ann'), await member('bob')];
+    await ann.caller.user.setFollow({ userId: bob.id, following: true });
+    await ann.caller.user.setFollow({ userId: bob.id, following: true });
+    expect(await ann.caller.user.profile('BOB')).toMatchObject({ followers: 1, following: 0, followedByMe: true });
+    expect(await (await callerFor()).user.profile('ann')).toMatchObject({ following: 1, followedByMe: false });
+    expect(await ann.caller.user.profile('nobody')).toBeNull();
+    expect(JSON.stringify(await ann.caller.user.profile('bob'))).not.toContain('@example.com');
+    await expect(ann.caller.user.setFollow({ userId: ann.id, following: true })).rejects.toThrow('yourself');
+    await expect(ann.caller.user.setFollow({ userId: 'nope', following: true })).rejects.toThrow('profile');
+  });
+
+  it('splits a profile into posts and reposts, replies, and likes', async () => {
+    const [ann, bob] = [await member('ann'), await member('bob')];
+    const fromBob = await bob.caller.post.send(paragraph);
+    const fromAnn = await ann.caller.post.send(paragraph);
+    const reply = await ann.caller.post.reply({ parentId: fromBob, body: paragraph });
+    await ann.caller.post.setRepost({ postId: fromBob, repostState: true });
+    await ann.caller.post.setLikeOnPost({ postId: fromBob, likeState: true });
+
+    const visitor = await callerFor();
+    const input = { userId: ann.id, limit: 10 };
+    expect(ids(await visitor.user.posts(input))).toEqual([fromBob, fromAnn]);
+    const [answer] = await visitor.user.replies(input);
+    expect(answer).toMatchObject({ id: reply, reply_to_handle: 'bob' });
+    expect(ids(await visitor.user.likes(input))).toEqual([fromBob]);
+    expect(await visitor.user.likes({ userId: bob.id, limit: 10 })).toEqual([]);
+  });
+
+  it('ranks explore by other people’s engagement, not the author’s own', async () => {
+    const [ann, bob] = [await member('ann'), await member('bob')];
+    const liked = await ann.caller.post.send(paragraph);
+    const selfPromoted = await ann.caller.post.send(paragraph);
+    await ann.caller.post.setLikeOnPost({ postId: selfPromoted, likeState: true });
+    await ann.caller.post.reply({ parentId: selfPromoted, body: paragraph });
+    const newest = await ann.caller.post.send(paragraph);
+    await bob.caller.post.setLikeOnPost({ postId: liked, likeState: true });
+
+    expect(ids(await bob.caller.post.explore(10))).toEqual([liked, newest, selfPromoted]);
+  });
+
+  it('hides a private account’s posts, likes and reposts from everyone else, by every route', async () => {
+    const [ann, bob] = [await member('ann'), await member('bob')];
+    const fromBob = await bob.caller.post.send(paragraph);
+    const secret = await ann.caller.post.send(paragraph);
+    const reply = await ann.caller.post.reply({ parentId: fromBob, body: paragraph });
+    const quoting = await bob.caller.post.quote({ postId: secret, body: paragraph });
+    const answer = await bob.caller.post.reply({ parentId: secret, body: paragraph });
+    await ann.caller.post.setLikeOnPost({ postId: fromBob, likeState: true });
+    await ann.caller.post.setRepost({ postId: fromBob, repostState: true });
+    await bob.caller.post.setLikeOnPost({ postId: secret, likeState: true });
+    await bob.caller.post.setBookmark({ postId: secret, bookmarked: true, note: 'mine' });
+
+    await ann.caller.account.update({ handle: 'ann', displayName: 'ANN', private: true });
+
+    for (const other of [bob.caller, await callerFor()]) {
+      const input = { userId: ann.id, limit: 50 };
+      expect(await other.user.posts(input)).toEqual([]);
+      expect(await other.user.replies(input)).toEqual([]);
+      expect(await other.user.likes(input)).toEqual([]);
+      expect(await other.user.profile('ann')).toMatchObject({ private: true });
+      await expect(other.post.fetchReplies(secret)).rejects.toThrow('doesn’t exist');
+      await expect(other.post.interactions.getStats(secret)).rejects.toThrow('doesn’t exist');
+      expect(await other.post.interactions.getStats(fromBob)).toMatchObject({ likes: 0, reposts: 0, replies: 0 });
+      expect(ids(await other.post.fetchReplies(fromBob))).not.toContain(reply);
+
+      const explore = await other.post.explore(50);
+      expect(ids(explore).sort()).toEqual([fromBob, quoting].sort());
+      expect(explore.find((p) => p.id === quoting)!.quoted).toBeNull();
+      const [bobsReply] = await other.user.replies({ userId: bob.id, limit: 10 });
+      expect(bobsReply).toMatchObject({ id: answer, reply_to_handle: null });
+    }
+    expect(ids((await bob.caller.post.timeline({ limit: 50 })).items).sort()).toEqual([fromBob, quoting].sort());
+    expect((await bob.caller.post.bookmarks({ limit: 10 })).items).toEqual([]);
+    await expect(bob.caller.post.setLikeOnPost({ postId: secret, likeState: true })).rejects.toThrow('doesn’t exist');
+    await expect(bob.caller.post.reply({ parentId: secret, body: paragraph })).rejects.toThrow('doesn’t exist');
+    await expect(bob.caller.post.quote({ postId: secret, body: paragraph })).rejects.toThrow('doesn’t exist');
+
+    // Still all there for Ann.
+    expect(ids(await ann.caller.user.posts({ userId: ann.id, limit: 10 }))).toEqual([fromBob, secret]);
+    expect(await ann.caller.post.interactions.getStats(fromBob)).toMatchObject({ likes: 1, reposts: 1, replies: 1 });
+  });
+
+  it('keeps bookmarks and their notes to their owner', async () => {
+    const [ann, bob] = [await member('ann'), await member('bob')];
+    const postId = await bob.caller.post.send(paragraph);
+    await ann.caller.post.setBookmark({ postId, bookmarked: true, note: '  read later  ' });
+    await ann.caller.post.setBookmark({ postId, bookmarked: true });
+    expect((await ann.caller.post.bookmarks({ limit: 10 })).items).toMatchObject([{ id: postId, note: 'read later' }]);
+    expect((await bob.caller.post.bookmarks({ limit: 10 })).items).toEqual([]);
+    expect(await bob.caller.post.interactions.byUser(postId)).toMatchObject({ bookmarked: false, note: '' });
+    await expect((await callerFor()).post.bookmarks({ limit: 10 })).rejects.toThrow('not signed in');
+    await ann.caller.post.setBookmark({ postId, bookmarked: false });
+    expect((await ann.caller.post.bookmarks({ limit: 10 })).items).toEqual([]);
+  });
+
+  it('pages the timeline and follow lists without repeats or gaps', async () => {
+    const [ann, bob, cat] = [await member('ann'), await member('bob'), await member('cat')];
+    const sent: string[] = [];
+    for (let i = 0; i < 7; i++) sent.push(await ann.caller.post.send(paragraph));
+    // A repost moves a post to the top; it must not come round again further down.
+    await ann.caller.post.setRepost({ postId: sent[0], repostState: true });
+
+    const seen: string[] = [];
+    let cursor = null;
+    do {
+      const result: Awaited<ReturnType<typeof ann.caller.post.timeline>> = await ann.caller.post.timeline({
+        limit: 3,
+        cursor,
+      });
+      seen.push(...ids(result.items));
+      cursor = result.nextCursor;
+    } while (cursor);
+    expect(seen).toEqual([sent[0], ...sent.slice(1).reverse()]);
+
+    await bob.caller.user.setFollow({ userId: ann.id, following: true });
+    await cat.caller.user.setFollow({ userId: ann.id, following: true });
+    const first = await bob.caller.user.connections({ userId: ann.id, kind: 'followers', limit: 1 });
+    const second = await bob.caller.user.connections({
+      userId: ann.id,
+      kind: 'followers',
+      limit: 1,
+      cursor: first.nextCursor,
+    });
+    expect([...first.items, ...second.items].map((p) => p.handle)).toEqual(['cat', 'bob']);
+    expect(second.nextCursor).toBeNull();
+    const following = await ann.caller.user.connections({ userId: bob.id, kind: 'following', limit: 10 });
+    expect(following.items).toMatchObject([{ handle: 'ann', followedByMe: false }]);
+    expect(JSON.stringify(following)).not.toContain('@example.com');
+  });
+
+  it('changes the handle and display name, and refuses a taken handle', async () => {
+    const [ann] = [await member('ann'), await member('bob')];
+    const postId = await ann.caller.post.send(paragraph);
+    expect(await ann.caller.account.update({ handle: 'BOB', displayName: 'A', private: false })).toMatchObject({
+      ok: false,
+      errors: { handle: 'That handle is taken.' },
+    });
+    expect(await ann.caller.account.update({ handle: 'annie', displayName: ' ', private: false })).toMatchObject({
+      ok: false,
+    });
+    await ann.caller.account.update({ handle: 'Annie', displayName: 'Annie B', private: false });
+    expect(await ann.caller.account.get()).toEqual({ handle: 'annie', displayName: 'Annie B', private: false });
+    const [post] = await ann.caller.post.explore(10);
+    expect(post).toMatchObject({ id: postId, author_handle: 'annie', author_display_name: 'Annie B' });
+  });
+
+  it('lets approved followers, and only them, see a private account', async () => {
+    const [ann, bob, cat] = [await member('ann'), await member('bob'), await member('cat')];
+    await ann.caller.account.update({ handle: 'ann', displayName: 'ANN', private: true });
+    const secret = await ann.caller.post.send(paragraph);
+    const input = { userId: ann.id, limit: 10 };
+
+    expect(await bob.caller.user.setFollow({ userId: ann.id, following: true })).toBe('requested');
+    expect(await bob.caller.user.profile('ann')).toMatchObject({
+      requestedByMe: true,
+      canSee: false,
+      followers: 0,
+      pendingRequests: 0,
+    });
+    expect(await bob.caller.user.posts(input)).toEqual([]);
+    expect(await ann.caller.user.requestCount()).toBe(1);
+    expect((await ann.caller.user.requests({ limit: 10 })).items).toMatchObject([{ handle: 'bob' }]);
+    // Only the person asked can answer.
+    await cat.caller.user.respondToRequest({ userId: bob.id, accept: true });
+    expect(await bob.caller.user.posts(input)).toEqual([]);
+
+    await ann.caller.user.respondToRequest({ userId: bob.id, accept: true });
+    expect(ids(await bob.caller.user.posts(input))).toEqual([secret]);
+    expect(ids((await bob.caller.post.timeline({ limit: 10 })).items)).toEqual([secret]);
+    expect(await bob.caller.user.profile('ann')).toMatchObject({ canSee: true, followedByMe: true });
+    await bob.caller.post.setLikeOnPost({ postId: secret, likeState: true });
+    expect(await cat.caller.user.posts(input)).toEqual([]);
+    await expect(cat.caller.post.fetchReplies(secret)).rejects.toThrow('doesn’t exist');
+
+    await ann.caller.user.removeFollower({ userId: bob.id });
+    expect(await bob.caller.user.posts(input)).toEqual([]);
+    expect((await bob.caller.post.timeline({ limit: 10 })).items).toEqual([]);
+
+    // Declined, withdrawn, and then approved by going public.
+    await bob.caller.user.setFollow({ userId: ann.id, following: true });
+    await ann.caller.user.respondToRequest({ userId: bob.id, accept: false });
+    expect(await ann.caller.user.requestCount()).toBe(0);
+    await bob.caller.user.setFollow({ userId: ann.id, following: true });
+    await bob.caller.user.setFollow({ userId: ann.id, following: false });
+    await ann.caller.user.respondToRequest({ userId: bob.id, accept: true });
+    expect(await ann.caller.user.profile('ann')).toMatchObject({ followers: 0, pendingRequests: 0 });
+    await cat.caller.user.setFollow({ userId: ann.id, following: true });
+    await ann.caller.account.update({ handle: 'ann', displayName: 'ANN', private: false });
+    expect(await cat.caller.user.profile('ann')).toMatchObject({ followedByMe: true, requestedByMe: false });
   });
 });

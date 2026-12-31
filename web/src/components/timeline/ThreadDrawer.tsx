@@ -10,6 +10,8 @@ import { PostEditor } from '../post-editor/PostEditor';
 import { PostSkeletons } from '../PostSkeleton';
 import { LoadError } from '../LoadError';
 import { describeError } from '@/lib/errors';
+import { Drawer } from '../ui/Drawer';
+import { OpenThread } from '@/lib/hooks/useOpenThread';
 
 /** A bottom drawer with one post, a reply editor and the replies. Replies can be opened in turn. */
 export function ThreadDrawer({
@@ -25,11 +27,6 @@ export function ThreadDrawer({
   const current = trail[trail.length - 1];
   const signedIn = !!authClient.useSession().data;
 
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (!dialog.current?.open) dialog.current?.showModal();
-  }, []);
-
   // The sign-in box can't appear above an open drawer, so close it first. Drafts are kept.
   const closeAndPromptLogin = () => {
     onClose();
@@ -39,27 +36,20 @@ export function ThreadDrawer({
   const stepClass = 'cursor-pointer rounded-lg p-2 hover:bg-secondary';
 
   return (
-    <dialog
-      ref={dialog}
-      // Dialogs opened from inside the drawer (quote picker, quote viewer) also send these events up.
-      onClose={(e) => e.target === e.currentTarget && onClose()}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
-      aria-label="Replies"
-      className="mx-auto mt-auto mb-0 h-[calc(100dvh-0.5rem)] max-h-none w-full max-w-2xl overflow-hidden rounded-t-2xl border border-border bg-background p-0 text-foreground shadow-2xl backdrop:bg-black/50 open:animate-slide-up motion-reduce:animate-none"
-    >
-      <div className="flex h-full flex-col">
-        <header className="flex items-center gap-2 border-b border-border px-3 py-2">
-          {trail.length > 1 && (
-            <button type="button" aria-label="Back" className={stepClass} onClick={() => setTrail(trail.slice(0, -1))}>
-              <ArrowLeft className="size-5" />
-            </button>
-          )}
-          <h2 className="flex-1 px-2 font-semibold">Replies</h2>
-          <button type="button" aria-label="Close" className={stepClass} onClick={onClose}>
-            <X className="size-5" />
+    <Drawer label="Replies" onClose={onClose}>
+      <header className="flex items-center gap-2 border-b border-border px-3 py-2">
+        {trail.length > 1 && (
+          <button type="button" aria-label="Back" className={stepClass} onClick={() => setTrail(trail.slice(0, -1))}>
+            <ArrowLeft className="size-5" />
           </button>
-        </header>
+        )}
+        <h2 className="flex-1 px-2 font-semibold">Replies</h2>
+        <button type="button" aria-label="Close" className={stepClass} onClick={onClose}>
+          <X className="size-5" />
+        </button>
+      </header>
 
+      <OpenThread value={(next) => setTrail([...trail, next])}>
         {/* Keyed by post, so each one gets its own editor, draft and messages. */}
         <Thread
           key={current.id}
@@ -68,8 +58,8 @@ export function ThreadDrawer({
           promptLogin={closeAndPromptLogin}
           openReply={(reply) => setTrail([...trail, reply])}
         />
-      </div>
-    </dialog>
+      </OpenThread>
+    </Drawer>
   );
 }
 
@@ -101,6 +91,7 @@ function Thread({
       return false;
     }
     void queryClient.invalidateQueries({ queryKey: trpc.post.fetchReplies.queryKey(post.id) });
+    void queryClient.invalidateQueries(trpc.user.replies.pathFilter());
     void queryClient.invalidateQueries({ queryKey: trpc.post.interactions.getStats.queryKey(post.id) });
     return true;
   };
@@ -122,7 +113,7 @@ function Thread({
     <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
       <div className="flex flex-col gap-6 py-4">
         <Post postData={post} />
-        <InteractionButtons postId={post.id} promptLogin={promptLogin} />
+        <InteractionButtons post={post} promptLogin={promptLogin} />
       </div>
 
       {/* At least a screenful, so there's always room to scroll the editor to the top. */}
@@ -160,7 +151,7 @@ function Thread({
           {replies.data?.map((data) => (
             <div className="flex flex-col gap-6 py-4" key={data.id}>
               <Post postData={data} />
-              <InteractionButtons postId={data.id} promptLogin={promptLogin} onReply={() => openReply(data)} />
+              <InteractionButtons post={data} promptLogin={promptLogin} onReply={() => openReply(data)} />
             </div>
           ))}
         </div>

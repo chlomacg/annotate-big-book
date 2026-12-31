@@ -7,8 +7,10 @@ export async function signOut() {
     toast.error(`You’re still signed in: ${error.message || 'the server can’t be reached'}. Please try again.`);
     return;
   }
-  // Forget only what belonged to this person; the public feed stays.
-  queryClient.removeQueries(trpc.post.interactions.byUser.pathFilter());
+  // What can be seen depends on who is asking, so drop this person's answers and fetch public ones.
   queryClient.removeQueries(trpc.book.pathFilter());
+  queryClient.removeQueries(trpc.account.pathFilter());
+  void queryClient.resetQueries(trpc.post.pathFilter());
+  void queryClient.resetQueries(trpc.user.pathFilter());
   toast('Signed out');
 }

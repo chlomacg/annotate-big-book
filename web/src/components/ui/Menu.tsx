@@ -6,11 +6,14 @@ export function Menu({
   trigger,
   children,
   className = '',
+  align = 'end',
 }: {
   label: string;
   trigger: React.ReactNode;
   children: React.ReactNode;
   className?: string;
+  /** Which edge of the button the panel lines up with. */
+  align?: 'start' | 'end';
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -56,7 +59,7 @@ export function Menu({
         <div
           id={panelId}
           onClick={(e) => (e.target as HTMLElement).closest('a, button') && setOpen(false)}
-          className="absolute right-0 z-50 mt-1.5 min-w-44 rounded-lg border border-border bg-card p-1 text-card-foreground shadow-lg"
+          className={`${align === 'end' ? 'right-0' : 'left-0'} absolute z-50 mt-1.5 min-w-44 rounded-lg border border-border bg-card p-1 text-card-foreground shadow-lg`}
         >
           {children}
         </div>
