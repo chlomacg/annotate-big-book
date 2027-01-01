@@ -60,11 +60,11 @@ ol.list-alpha-parentheses li::marker {
   --radius: 0.625rem;
   /* Height of the reader's mobile top bar, including its border and any notch. */
   --reader-nav-height: calc(3.5rem + 1px + env(safe-area-inset-top));
-  --background: #faf8f5;
+  --background: #f4f0eb;
   --foreground: #1d1208;
   --card: rgb(246, 239, 230);
   --card-foreground: #1d1208;
-  --muted: #ebe2d6;
+  --muted: #efe8df;
   --muted-foreground: #7f7973;
   --secondary: #f2e5db;
   --secondary-foreground: #1d1208;
