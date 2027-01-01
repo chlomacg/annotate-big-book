@@ -1,4 +1,5 @@
 import { shallowEqual, fontSizes, type Setter, fontOptions } from '@/lib/utils';
+import { Field, Label } from '@headlessui/react';
 import { Toggle } from '../ui/Toggle';
 import { StepperSlider } from '../ui/StepperSlider';
 
@@ -61,12 +62,10 @@ export function ReaderSettingsMenu({
               ))}
             </select>
           </div>
-          <div className="flex flex-col">
-            <div className="flex flex-row justify-between">
-              <span className="text-muted-foreground text-sm">Justify text?</span>
-              <Toggle state={unsavedSettings.justifyText} onToggle={toggleJustifyText} id="justifySwitch" />
-            </div>
-          </div>
+          <Field className="flex flex-row justify-between">
+            <Label className="text-muted-foreground text-sm">Justify text?</Label>
+            <Toggle state={unsavedSettings.justifyText} onToggle={toggleJustifyText} />
+          </Field>
         </div>
       </div>
     </div>

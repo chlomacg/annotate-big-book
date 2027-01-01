@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { CloseButton, Field, Label } from '@headlessui/react';
 import { Link } from 'react-router-dom';
 import {
   BookOpen,
@@ -36,7 +36,6 @@ export function AccountMenu({
 }) {
   const user = authClient.useSession().data?.user;
   const { dark, toggleTheme } = useTheme();
-  const themeId = useId();
   const requests = useQuery(
     trpc.user.requestCount.queryOptions(undefined, { enabled: !!user?.username, meta: { inline: true } }),
   );
@@ -62,44 +61,42 @@ export function AccountMenu({
         </div>
       )}
       {user?.username && (
-        <Link to={profilePath(user.username)} className={itemClass}>
+        <CloseButton as={Link} to={profilePath(user.username)} className={itemClass}>
           <User className="size-4" /> Your profile
-        </Link>
+        </CloseButton>
       )}
       {user?.username && !!requests.data && (
-        <Link to={`${profilePath(user.username)}/follows?tab=requests`} className={itemClass}>
+        <CloseButton as={Link} to={`${profilePath(user.username)}/follows?tab=requests`} className={itemClass}>
           <UserPlus className="size-4" /> Follow requests ({requests.data})
-        </Link>
+        </CloseButton>
       )}
       {user?.username && (
-        <Link to="/settings" className={itemClass}>
+        <CloseButton as={Link} to="/settings" className={itemClass}>
           <Settings className="size-4" /> Settings
-        </Link>
+        </CloseButton>
       )}
       {page === 'feed' ? (
-        <Link to="/" className={itemClass}>
+        <CloseButton as={Link} to="/" className={itemClass}>
           <BookOpen className="size-4" /> Reader
-        </Link>
+        </CloseButton>
       ) : (
-        <Link to={FEED_PATH} className={itemClass}>
+        <CloseButton as={Link} to={FEED_PATH} className={itemClass}>
           <MessagesSquare className="size-4" /> Feed
-        </Link>
+        </CloseButton>
       )}
-      <div className={itemClass}>
+      <Field className={itemClass}>
         {dark ? <Moon className="size-4" /> : <Sun className="size-4" />}
-        <label htmlFor={themeId} className="flex-1 cursor-pointer whitespace-nowrap">
-          Dark mode
-        </label>
-        <Toggle id={themeId} state={dark} onToggle={toggleTheme} />
-      </div>
+        <Label className="flex-1 cursor-pointer whitespace-nowrap">Dark mode</Label>
+        <Toggle state={dark} onToggle={toggleTheme} />
+      </Field>
       {user ? (
-        <button type="button" className={itemClass} onClick={signOut}>
+        <CloseButton className={itemClass} onClick={signOut}>
           <LogOut className="size-4" /> Log out
-        </button>
+        </CloseButton>
       ) : (
-        <button type="button" className={itemClass} onClick={onLogIn}>
+        <CloseButton className={itemClass} onClick={onLogIn}>
           <LogIn className="size-4" /> Log in
-        </button>
+        </CloseButton>
       )}
     </Menu>
   );

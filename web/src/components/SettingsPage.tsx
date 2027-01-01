@@ -9,6 +9,7 @@ import { profilePath } from '@/lib/paths';
 import { DISPLAY_NAME_MAX, HANDLE_MAX, HANDLE_MIN } from '../../../api/src/shared/profile';
 import { LoadError } from './LoadError';
 import { PostSkeletons } from './PostSkeleton';
+import { Description, Field as SwitchField, Label } from '@headlessui/react';
 import { Button } from './ui/Button';
 import { Field } from './ui/Field';
 import { Input } from './ui/Input';
@@ -119,19 +120,17 @@ function SettingsForm({ saved }: { saved: Saved }) {
           aria-describedby="display-name-help"
         />
       </Field>
-      <div className="flex items-start justify-between gap-4">
+      <SwitchField className="flex items-start justify-between gap-4">
         <div>
-          <label htmlFor="private" className="text-sm font-medium">
-            Private account
-          </label>
-          <p id="private-help" className="text-sm text-muted-foreground">
+          <Label className="text-sm font-medium">Private account</Label>
+          <Description className="text-sm text-muted-foreground">
             Only you and followers you approve can see your posts, replies, likes and reposts. People who already follow
             you keep access until you remove them. Your name, handle and follower lists stay visible. Switching back to
             public approves everyone waiting.
-          </p>
+          </Description>
         </div>
-        <Toggle id="private" state={isPrivate} onToggle={() => setPrivate((value) => !value)} />
-      </div>
+        <Toggle state={isPrivate} onToggle={() => setPrivate((value) => !value)} />
+      </SwitchField>
 
       {errors.form && (
         <p role="alert" className="text-sm text-destructive">

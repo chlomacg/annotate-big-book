@@ -1,3 +1,4 @@
+import { CloseButton } from '@headlessui/react';
 import { useEffect, useRef, useState } from 'react';
 import { Bookmark, HeartIcon, MessageSquare, Quote, RefreshCw } from 'lucide-react';
 import { authClient, queryClient, trpc } from '../lib/backend';
@@ -80,17 +81,16 @@ export function InteractionButtons({
           align="start"
           trigger={<span className="block">{repostIcon}</span>}
         >
-          <button
-            type="button"
+          <CloseButton
             className={itemClass}
             disabled={repost.isPending}
             onClick={() => repost.mutate({ postId, repostState: !reposted })}
           >
             <RefreshCw className="size-4" /> {reposted ? 'Undo repost' : 'Repost'}
-          </button>
-          <button type="button" className={itemClass} onClick={() => setQuoting(true)}>
+          </CloseButton>
+          <CloseButton className={itemClass} onClick={() => setQuoting(true)}>
             <Quote className="size-4" /> Quote post
-          </button>
+          </CloseButton>
         </Menu>
       ) : (
         <button type="button" aria-label="Repost or quote" className="cursor-pointer" onClick={promptLogin}>
