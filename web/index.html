@@ -10,6 +10,17 @@
     <meta property="og:title" content="Annotations Anonymous" />
     <meta property="og:description" content="A microblogging site for AA literature" />
 
+    <!-- The page's colours until the stylesheet loads. Keep in step with --background in src/index.css. -->
+    <style>
+      html {
+        color-scheme: light;
+        background-color: #f4f0eb;
+      }
+      html.dark {
+        color-scheme: dark;
+        background-color: #000000;
+      }
+    </style>
     <script>
       (() => {
         let saved = null;
@@ -20,6 +31,8 @@
         }
         const isDark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
         document.documentElement.classList.toggle('dark', isDark);
+        // Right away, so Safari never tints the area around the notch for the wrong theme.
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#000000' : '#f4f0eb');
 
         window.addEventListener('DOMContentLoaded', () => {
           const color = getComputedStyle(document.documentElement).getPropertyValue('--background').trim();
