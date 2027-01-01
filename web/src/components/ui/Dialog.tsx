@@ -1,59 +1,84 @@
-import { useEffect } from 'react';
+import { Dialog as HeadlessDialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react';
+import { X } from 'lucide-react';
 
-interface DialogProps {
-  open: boolean;
+type DialogProps = {
+  /** Names the dialog for screen readers, if it has no `DialogTitle`. */
+  label?: string;
+  /** Mount the dialog to open it, or pass this to have it fade in and out. */
+  open?: boolean;
   onClose: () => void;
-  title: string;
+  /** Taps outside are ignored, for dialogs holding work that's easy to lose. Escape still closes. */
+  keepOnTapOutside?: boolean;
+  place?: 'center' | 'top' | 'bottom';
+  /** The size and look of the box. */
+  className: string;
   children: React.ReactNode;
+};
+
+const PLACES = {
+  center: 'items-center justify-center',
+  top: 'items-start justify-center pt-4',
+  bottom: 'items-end justify-center',
+};
+
+/** A box over the page. It's drawn at the end of `<body>`, so it doesn't inherit the styles around it. */
+export function Dialog({
+  label,
+  open = true,
+  onClose,
+  keepOnTapOutside = false,
+  place = 'center',
+  className,
+  children,
+}: DialogProps) {
+  // A tap outside is one outside the panel, so a panel that fills the screen leaves no outside.
+  const Screen = keepOnTapOutside ? DialogPanel : 'div';
+  const Box = keepOnTapOutside ? 'div' : DialogPanel;
+  return (
+    <HeadlessDialog
+      open={open}
+      onClose={onClose}
+      transition
+      aria-label={label}
+      className="relative z-70 text-foreground antialiased transition duration-200 data-closed:opacity-0"
+    >
+      <DialogBackdrop className="fixed inset-0 bg-black/50" />
+      <Screen className={`fixed inset-0 flex ${PLACES[place]}`}>
+        <Box className={`overflow-hidden border border-border shadow-2xl ${className}`}>{children}</Box>
+      </Screen>
+    </HeadlessDialog>
+  );
 }
 
-export function MinimalDialog({ open, onClose, title, children }: DialogProps) {
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    if (open) window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose]);
-
+/** A small centred box with a title and a close button. */
+export function Modal({
+  title,
+  children,
+  ...props
+}: Pick<DialogProps, 'open' | 'onClose' | 'children'> & { title: string }) {
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="dialog-title"
-      // Use invisible/visible instead of opacity-0 on the parent wrapper
-      className={`fixed inset-0 z-80 flex items-center justify-center p-4 transition-[visibility] duration-200 ${
-        open ? 'visible pointer-events-auto' : 'invisible pointer-events-none'
-      }`}
+    <Dialog
+      {...props}
+      className="flex max-h-[94dvh] w-[min(28rem,92vw)] flex-col gap-3 overflow-y-auto rounded-lg bg-card p-5 font-sans text-card-foreground"
     >
-      {/* Backdrop: transition background & backdrop-blur directly without opacity-0 */}
-      <div
-        onClick={onClose}
-        className={`fixed inset-0 transition-all duration-200 ${
-          open ? 'bg-black/50 backdrop-blur-xs' : 'bg-black/0 backdrop-blur-[0px]'
-        }`}
-      />
-
-      {/* Dialog Panel: fade & scale the panel independently */}
-      <div
-        className={`relative z-10 w-full max-w-md rounded-lg p-6 shadow-xl bg-card text-card-foreground border border-border transition-all duration-200 ${
-          open ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
-        }`}
-      >
-        <div className="flex items-center font-sans justify-between mb-4">
-          <h2 id="dialog-title" className="text-lg font-semibold ">
-            {title}
-          </h2>
-          <button
-            onClick={onClose}
-            aria-label="Close"
-            className="text-muted-foreground cursor-pointer hover:text-foreground"
-          >
-            ✕
-          </button>
-        </div>
-        <div className="text-sm font-sans text-muted-foreground">{children}</div>
+      <div className="flex items-center justify-between">
+        <DialogTitle className="text-lg font-semibold">{title}</DialogTitle>
+        <button type="button" aria-label="Close" onClick={props.onClose} className="cursor-pointer rounded-md p-1">
+          <X className="size-5" />
+        </button>
       </div>
-    </div>
+      {children}
+    </Dialog>
+  );
+}
+
+/** A sheet from the bottom of the screen. */
+export function Drawer(props: Pick<DialogProps, 'label' | 'onClose' | 'children'>) {
+  return (
+    <Dialog
+      {...props}
+      place="bottom"
+      className="flex h-[calc(100dvh-0.5rem)] w-full max-w-2xl animate-slide-up flex-col rounded-t-2xl bg-background motion-reduce:animate-none"
+    />
   );
 }

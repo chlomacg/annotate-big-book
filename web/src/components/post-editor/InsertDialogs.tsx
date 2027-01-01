@@ -4,7 +4,7 @@ import { parseLink } from '@/lib/post-editor/link';
 import type { CustomQuoteRef } from '@/lib/post-editor/post';
 import { Field } from '../ui/Field';
 import { Input, Textarea } from '../ui/Input';
-import { Modal } from '../ui/Modal';
+import { Modal } from '../ui/Dialog';
 
 const primaryButton =
   'cursor-pointer rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90';
@@ -44,7 +44,7 @@ export function LinkDialog({
         <Field label="Address" help="A web page, like example.com/article." error={error}>
           <Input
             type="url"
-            data-autofocus
+            autoFocus
             value={address}
             onChange={(e) => {
               setAddress(e.target.value);
@@ -55,10 +55,7 @@ export function LinkDialog({
         </Field>
         {needsText && (
           <Field label="Text (optional)" help="What readers see. Leave empty to show the address.">
-            <Input
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-            />
+            <Input value={text} onChange={(e) => setText(e.target.value)} />
           </Field>
         )}
         <div className="flex flex-row-reverse items-center gap-3">
@@ -103,7 +100,7 @@ export function CustomQuoteDialog({
       >
         <Field label="Quote" help="Quotation marks are added for you." error={error}>
           <Textarea
-            data-autofocus
+            autoFocus
             rows={5}
             maxLength={LIMITS.customQuoteLength}
             value={text}
@@ -115,11 +112,7 @@ export function CustomQuoteDialog({
           />
         </Field>
         <Field label="Source (optional)" help="A person, book or website.">
-          <Input
-            maxLength={LIMITS.sourceLength}
-            value={source}
-            onChange={(e) => setSource(e.target.value)}
-          />
+          <Input maxLength={LIMITS.sourceLength} value={source} onChange={(e) => setSource(e.target.value)} />
         </Field>
         <button type="submit" className={`self-end ${primaryButton}`}>
           {initial ? 'Save' : 'Add quote'}

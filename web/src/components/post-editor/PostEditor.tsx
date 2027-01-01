@@ -19,6 +19,7 @@ import { BehaviorPlugin, NodePlugin } from '@portabletext/editor/plugins';
 import * as selectors from '@portabletext/editor/selectors';
 import { createContext, useContext, useEffect, useId, useState } from 'react';
 import { Heading, Bold, IndentDecrease, IndentIncrease, Italic, Link, Quote } from 'lucide-react';
+import { closeThen } from '@/lib/closeThen';
 import { indentStyle } from '@/lib/post-editor/indent';
 import { trimPortableTextBlocks } from '@/lib/utils';
 import { autoLink, cursorInBlock, rangeInBlock } from '@/lib/post-editor/autoLink';
@@ -467,17 +468,8 @@ function Workspace({ placeholder, compact }: { placeholder: string; compact: boo
   const editor = useEditor();
   const [target, setTarget] = useState<Target | null>(null);
 
-  // Focus the editor only once the modal is gone; it can't take focus while the dialog is open.
-  const [refocus, setRefocus] = useState(0);
-  useEffect(() => {
-    if (refocus) editor.send({ type: 'focus' });
-  }, [editor, refocus]);
-
   const close = () => setTarget(null);
-  const finish = () => {
-    close();
-    setRefocus((n) => n + 1);
-  };
+  const finish = () => closeThen(close, () => editor.send({ type: 'focus' }));
 
   const saveQuote = (type: string, path: Path | undefined, props: QuoteRef | CustomQuoteRef) => {
     if (path) {

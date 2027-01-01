@@ -1,5 +1,5 @@
 import { authClient } from '@/lib/backend';
-import { MinimalDialog } from './ui/Dialog';
+import { Modal } from './ui/Dialog';
 import { toast } from './ui/toast';
 import { ONBOARDING_PATH } from '../../../api/src/shared/routing';
 
@@ -26,14 +26,14 @@ export function LoginDialog({
     if (error) toast.error(`Couldn’t start Google sign-in: ${error.message || 'the server can’t be reached'}.`);
   };
   return (
-    <MinimalDialog open={loginPrompted} onClose={() => setLoginPrompted(false)} title={prompt.message}>
-      <h1>{prompt.description}</h1>
+    <Modal open={loginPrompted} onClose={() => setLoginPrompted(false)} title={prompt.message}>
+      <p className="text-sm text-muted-foreground">{prompt.description}</p>
       <button
         onClick={signIn}
         className="cursor-pointer p-2 bg-primary text-primary-foreground font-semibold font-sans mt-3 w-full rounded-lg"
       >
         Sign in with Google
       </button>
-    </MinimalDialog>
+    </Modal>
   );
 }

@@ -74,7 +74,7 @@ export function QuotedPost({ post }: { post: PostData | null | undefined }) {
         openThread
           ? (event) => {
               // Links, book quotes and their viewer keep their own clicks, and selecting text isn't a click.
-              if ((event.target as Element).closest('a, button, dialog, [role="dialog"]')) return;
+              if ((event.target as Element).closest('a, button, [role="dialog"]')) return;
               if (window.getSelection()?.toString()) return;
               openThread(post);
             }

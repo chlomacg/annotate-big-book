@@ -1,9 +1,11 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import bookJson from '@/bigBook.json';
 import { formatPage } from '@/lib/post-editor/pages';
 import { parsePage } from '@/lib/readerPages';
 import { indexReader, searchReader, type ReaderHit } from '@/lib/readerSearch';
+import { closeThen } from '@/lib/closeThen';
 import { Button } from './ui/Button';
+import { Dialog } from './ui/Dialog';
 import { Field } from './ui/Field';
 import { Input } from './ui/Input';
 import { toast } from './ui/toast';
@@ -29,12 +31,8 @@ export function ReaderFind({
   contentRef: React.RefObject<HTMLDivElement | null>;
   onClose: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    if (open) {
-      highlight(null);
-      if (!dialog.current?.open) dialog.current?.showModal();
-    } else dialog.current?.close();
+    if (open) highlight(null);
   }, [open]);
 
   // A tap on the book puts the highlight away.
@@ -45,17 +43,17 @@ export function ReaderFind({
     return () => content?.removeEventListener('click', clear);
   }, [contentRef]);
 
+  if (!open) return null;
   return (
-    <dialog
-      ref={dialog}
+    <Dialog
       onClose={onClose}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
-      aria-label={open === 'page' ? 'Jump to page' : 'Search the book'}
-      className="mx-auto mt-4 mb-auto w-[min(32rem,94vw)] max-w-none overflow-hidden rounded-xl border border-border bg-card p-0 font-sans text-card-foreground shadow-2xl backdrop:bg-black/50"
+      place="top"
+      label={open === 'page' ? 'Jump to page' : 'Search the book'}
+      className="w-[min(32rem,94vw)] rounded-xl bg-card font-sans text-card-foreground"
     >
       {open === 'page' && <JumpToPage contentRef={contentRef} onClose={onClose} />}
       {open === 'search' && <Search contentRef={contentRef} onClose={onClose} />}
-    </dialog>
+    </Dialog>
   );
 }
 
@@ -83,9 +81,7 @@ function JumpToPage({ contentRef, onClose }: PanelProps) {
     // The nearest marked page at or before it, where that page first appears.
     const nearest = same.filter((m) => Math.abs(Number(m.dataset.page)) <= size).pop()!.dataset.page;
     const target = same.find((m) => m.dataset.page === nearest)!;
-    onClose();
-    // After the dialog has closed and handed focus back, which can scroll.
-    requestAnimationFrame(() => target.scrollIntoView());
+    closeThen(onClose, () => target.scrollIntoView());
     const landed = Number(target.dataset.page);
     if (landed !== wanted) {
       toast(`Page ${formatPage(wanted)} has no page mark here, so this is page ${formatPage(landed)}.`);
@@ -140,8 +136,7 @@ function Search({ contentRef, onClose }: PanelProps) {
   const hits = useMemo(() => searchReader(blocks, deferred), [blocks, deferred]);
 
   const show = (hit: ReaderHit) => {
-    onClose();
-    requestAnimationFrame(() => {
+    closeThen(onClose, () => {
       highlight(hit.range);
       const middle = hit.range.getBoundingClientRect().top - window.innerHeight / 3;
       window.scrollBy({ top: middle, behavior: 'instant' });

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from './ui/Button';
 import { Field } from './ui/Field';
 import { Textarea } from './ui/Input';
-import { Modal } from './ui/Modal';
+import { Modal } from './ui/Dialog';
 
 export function BookmarkDialog({
   note: saved,

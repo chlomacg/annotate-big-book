@@ -34,7 +34,7 @@ export function Collapsible({ children }: { children: React.ReactNode }) {
         // Tabbing to something in the hidden part opens the post, so focus is never out of sight.
         onFocus={(e) => {
           const target = e.target as HTMLElement;
-          if (!clipped || target.closest('dialog') !== box.current!.closest('dialog')) return;
+          if (!clipped || target.closest('[role="dialog"]') !== box.current!.closest('[role="dialog"]')) return;
           if (target.getBoundingClientRect().bottom > box.current!.getBoundingClientRect().bottom) setExpanded(true);
         }}
       >

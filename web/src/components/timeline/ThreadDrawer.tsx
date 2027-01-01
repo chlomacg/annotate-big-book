@@ -10,7 +10,7 @@ import { PostEditor } from '../post-editor/PostEditor';
 import { PostSkeletons } from '../PostSkeleton';
 import { LoadError } from '../LoadError';
 import { describeError } from '@/lib/errors';
-import { Drawer } from '../ui/Drawer';
+import { Drawer } from '../ui/Dialog';
 import { OpenThread } from '@/lib/hooks/useOpenThread';
 
 /**

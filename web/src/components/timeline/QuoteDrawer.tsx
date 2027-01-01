@@ -8,7 +8,7 @@ import { OpenThread } from '@/lib/hooks/useOpenThread';
 import { trimPortableTextBlocks } from '@/lib/utils';
 import { QuotedPost, type PostData } from '../Post';
 import { PostEditor } from '../post-editor/PostEditor';
-import { Drawer } from '../ui/Drawer';
+import { Drawer } from '../ui/Dialog';
 import { toast } from '../ui/toast';
 
 /** Writes a new post that carries someone else's (or your own) underneath. */
