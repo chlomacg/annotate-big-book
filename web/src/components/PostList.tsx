@@ -31,7 +31,7 @@ export function PostList({
   /** For lists that load further pages as you scroll. */
   more?: More;
 }) {
-  const [thread, setThread] = useState<PostData | null>(null);
+  const [thread, setThread] = useState<{ post: PostData; replying: boolean } | null>(null);
 
   // A failed later page is reported at the bottom instead.
   const failure = error && !more?.error && (
@@ -48,7 +48,7 @@ export function PostList({
   }
 
   return (
-    <OpenThread value={setThread}>
+    <OpenThread value={(post) => setThread({ post, replying: false })}>
       <div className="divide-y divide-border">
         {failure}
         {posts.length === 0 && <div className="py-4 text-muted-foreground">{empty}</div>}
@@ -70,14 +70,20 @@ export function PostList({
               </p>
             )}
             <Post postData={post} />
-            <InteractionButtons post={post} promptLogin={promptLogin} onReply={() => setThread(post)} />
+            <InteractionButtons post={post} promptLogin={promptLogin} onReply={() => setThread({ post, replying: true })} />
           </article>
         ))}
         {more && posts.length > 0 && <LoadMore {...more} />}
       </div>
       {thread && (
         // Keyed, so choosing another post starts a fresh trail.
-        <ThreadDrawer key={thread.id} post={thread} onClose={() => setThread(null)} promptLogin={promptLogin} />
+        <ThreadDrawer
+          key={thread.post.id}
+          post={thread.post}
+          replying={thread.replying}
+          onClose={() => setThread(null)}
+          promptLogin={promptLogin}
+        />
       )}
     </OpenThread>
   );

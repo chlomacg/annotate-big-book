@@ -18,8 +18,7 @@ export function InteractionButtons({
 }: {
   post: PostData;
   promptLogin: () => void;
-  /** Left out where the reply editor is already showing. */
-  onReply?: () => void;
+  onReply: () => void;
 }) {
   const postId = post.id;
   const signedIn = !!authClient.useSession().data;
@@ -101,8 +100,7 @@ export function InteractionButtons({
       <button
         type="button"
         aria-label={`Reply (${replyCount} so far)`}
-        className="flex cursor-pointer items-center gap-2 disabled:cursor-default"
-        disabled={!onReply}
+        className="flex cursor-pointer items-center gap-2"
         onClick={onReply}
       >
         <MessageSquare size="22px" />

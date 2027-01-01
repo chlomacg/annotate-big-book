@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { ChevronDown, Hash, MessagesSquare, Search } from 'lucide-react';
 import type { Finder } from './ReaderFind';
@@ -7,8 +8,50 @@ import { FEED_PATH } from '../../../api/src/shared/routing';
 
 const CHAPTERS = bookJson.sections.map(({ chapterId, title }) => ({ id: chapterId, title }));
 
-const START = 12; // px below the bar at which an arriving heading starts to move into it
+const START = 20; // px below the bar at which an arriving heading starts to move into it
+const ARROW = 20; // px the arrow and its gap take up beside the name
+const MAX_HEIGHT = 44; // px of the bar a name may fill
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
+
+/** A chapter name as the bar shows it: on the same lines as its heading, in text small enough to fit. */
+type Name = { text: string; fontSize: number; lineHeight: number; width: number };
+
+const canvas = document.createElement('canvas').getContext('2d')!;
+
+function fitName(heading: HTMLElement, title: string, room: number): Name {
+  const style = getComputedStyle(heading);
+  const headingSize = parseFloat(style.fontSize);
+  const lineHeight = parseFloat(style.lineHeight) / headingSize;
+
+  // Break the title after the same words as the heading does.
+  const lines: string[] = [];
+  const words = title.split(' ');
+  const node = heading.firstChild!;
+  const range = document.createRange();
+  let lineTop = -Infinity;
+  for (const [i, match] of [...heading.textContent!.matchAll(/\S+/g)].entries()) {
+    if (i >= words.length) break;
+    range.setStart(node, match.index);
+    range.setEnd(node, match.index + 1);
+    const { top } = range.getBoundingClientRect();
+    if (top > lineTop + headingSize / 2) {
+      lines.push(words[i]);
+      lineTop = top;
+    } else {
+      lines[lines.length - 1] += ` ${words[i]}`;
+    }
+  }
+
+  canvas.font = style.font;
+  const widest = Math.max(...lines.map((line) => canvas.measureText(line.toUpperCase()).width));
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const fontSize = Math.min(
+    0.875 * rem,
+    (headingSize * (room - 1)) / widest,
+    MAX_HEIGHT / (lines.length * lineHeight),
+  );
+  return { text: lines.join('\n'), fontSize, lineHeight, width: (widest * fontSize) / headingSize };
+}
 
 type Bar = {
   barRef: React.RefObject<HTMLElement | null>;
@@ -22,10 +65,11 @@ type Bar = {
  * The chapter named in the bar and how far through it the reader is (0–100).
  *
  * On phones the next chapter's heading merges into the bar as you scroll: it rises and shrinks into
- * the place of the old name, which fades. It follows the finger, so stopping halfway leaves it halfway.
+ * the place of the old name, which fades. It keeps its line breaks, so it lands exactly as the bar
+ * then shows it. It follows the finger, so stopping halfway leaves it halfway.
  */
 function useCurrentChapter({ barRef, nameRef, movingRef }: Bar) {
-  const [current, setCurrent] = useState<{ title: string | null; progress: number }>({ title: null, progress: 0 });
+  const [current, setCurrent] = useState<{ name: Name | null; progress: number }>({ name: null, progress: 0 });
 
   useEffect(() => {
     let frame: number | null = null;
@@ -33,13 +77,23 @@ function useCurrentChapter({ barRef, nameRef, movingRef }: Bar) {
     const phone = window.matchMedia('(max-width: 767px)');
     const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+    // Kept between scrolls, so a name is only measured again when the layout changes.
+    const names = new Map<number, Name>();
+    const nameOf = (index: number, heading: HTMLElement, room: number) => {
+      let fitted = names.get(index);
+      if (!fitted) names.set(index, (fitted = fitName(heading, CHAPTERS[index].title, room)));
+      return fitted;
+    };
+
     const rest = () => {
       if (hidden) hidden.style.opacity = '';
       hidden = null;
       if (movingRef.current) movingRef.current.style.display = 'none';
       if (nameRef.current) {
         nameRef.current.style.opacity = '';
-        (nameRef.current.nextElementSibling as SVGElement).style.opacity = '';
+        const arrow = nameRef.current.nextElementSibling as SVGElement;
+        arrow.style.opacity = '';
+        arrow.style.transform = '';
       }
     };
 
@@ -54,6 +108,7 @@ function useCurrentChapter({ barRef, nameRef, movingRef }: Bar) {
       const barBottom = bar.getBoundingClientRect().bottom;
       const slot = name.parentElement!.getBoundingClientRect();
       const slotY = slot.top + slot.height / 2;
+      const room = slot.width - ARROW;
 
       // A chapter takes over the bar once its heading has risen to where the name sits.
       let at = -1;
@@ -76,76 +131,75 @@ function useCurrentChapter({ barRef, nameRef, movingRef }: Bar) {
         break;
       }
 
-      let shown = at;
       if (arriving && !still.matches) {
         const { heading, box, index } = arriving;
         const from = barBottom + START + box.height / 2;
         const t = clamp((from - (box.top + box.height / 2)) / (from - slotY));
+        const travel = 1 - (1 - t) ** 2;
+        // Shrinks ahead of its rise, to be narrow enough by the time it passes between the buttons.
+        const shrink = 1 - (1 - t) ** 4;
+        const mix = (a: number, b: number, amount: number) => a + (b - a) * amount;
 
+        const next = nameOf(index, heading, room);
         const headingStyle = getComputedStyle(heading);
-        const size = parseFloat(headingStyle.fontSize);
-        // Matches the chapter name's `text-sm`; the bar may still be showing the larger site name.
-        const barSize = 0.875 * parseFloat(getComputedStyle(document.documentElement).fontSize);
-        const room = slot.width - 20; // beside the arrow
-        const mix = (a: number, b: number) => a + (b - a) * t;
+        const scale = mix(1, next.fontSize / parseFloat(headingStyle.fontSize), shrink);
 
-        moving.textContent = heading.textContent;
+        moving.textContent = next.text;
         Object.assign(moving.style, {
           display: 'block',
-          // Scaled rather than resized, so a two-line heading keeps its line breaks on the way.
           font: headingStyle.font,
-          transform: `translate(-50%, -50%) scale(${mix(1, barSize / size)})`,
-          width: `${box.width}px`,
-          left: `${mix(box.left + box.width / 2, slot.left + slot.width / 2)}px`,
-          top: `${mix(box.top + box.height / 2, slotY)}px`,
-          opacity: '1',
+          transform: `translate(-50%, -50%) scale(${scale})`,
+          left: `${mix(box.left + box.width / 2, slot.left + room / 2, shrink)}px`,
+          top: `${mix(from, slotY, travel)}px`,
         });
         heading.style.opacity = '0'; // still there for screen readers
         hidden = heading;
 
-        // A title too long for the bar can't slide in whole, so it hands over halfway.
-        const oneLine = box.height < parseFloat(headingStyle.lineHeight) * 1.5;
-        const probe = document.createRange();
-        probe.selectNodeContents(heading);
-        const same = heading.textContent?.toLowerCase() === CHAPTERS[index].title.toLowerCase();
-        const fits = oneLine && same && (probe.getBoundingClientRect().width * barSize) / size <= room;
-        if (fits) {
-          name.style.opacity = String(clamp(1 - t * 1.6));
-        } else {
-          // Old name out, heading out, new name in, so two titles are never read over each other.
-          if (t >= 0.7) shown = index;
-          name.style.opacity = String(t < 0.7 ? clamp(1 - t * 2.5) : clamp((t - 0.7) / 0.3));
-          moving.style.opacity = String(clamp((0.75 - t) * 4));
-          // The arrow would sit across a wide heading passing by.
-          (name.nextElementSibling as SVGElement).style.opacity = name.style.opacity;
-        }
+        // The old name is gone before the heading reaches it.
+        name.style.opacity = String(clamp(1 - t * 4));
+        // The arrow slides to the end of the new name, out of sight while the heading goes by.
+        const arrow = name.nextElementSibling as SVGElement;
+        arrow.style.opacity = String(Math.max(clamp(1 - t * 4), clamp(t * 4 - 3)));
+        arrow.style.transform = `translateX(${((next.width - name.offsetWidth) / 2) * travel}px)`;
       }
 
-      const chapter = CHAPTERS[shown];
+      const chapter = CHAPTERS[at];
       let progress = 0;
+      let current: Name | null = null;
       if (chapter) {
-        const rect = document.getElementById(chapter.id)!.getBoundingClientRect();
+        const element = document.getElementById(chapter.id)!;
+        // The name only shows on phones; elsewhere the bar has no slot to fit it to.
+        if (phone.matches) current = nameOf(at, element.querySelector('h1')!, room);
+        const rect = element.getBoundingClientRect();
         const scrollable = rect.height - (window.innerHeight - barBottom);
         progress = scrollable > 0 ? clamp((barBottom - rect.top) / scrollable) * 100 : 100;
       }
-      const title = chapter?.title ?? null;
-      setCurrent((old) => (old.title === title && old.progress === progress ? old : { title, progress }));
+      // Drawn in this same frame, so the new name is there the moment the moving heading goes.
+      flushSync(() =>
+        setCurrent((old) =>
+          old.name === current && old.progress === progress ? old : { name: current, progress },
+        ),
+      );
     };
     const schedule = () => {
       frame ??= requestAnimationFrame(measure);
     };
 
     // Also catches font and text size changes, which move every chapter.
-    const resize = new ResizeObserver(schedule);
+    const relayout = () => {
+      names.clear();
+      schedule();
+    };
+    const resize = new ResizeObserver(relayout);
     resize.observe(document.body);
     window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
+    window.addEventListener('resize', relayout);
     schedule();
 
     return () => {
       resize.disconnect();
       window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
+      window.removeEventListener('resize', relayout);
       if (frame !== null) cancelAnimationFrame(frame);
       rest();
     };
@@ -171,7 +225,7 @@ export function ReaderNavbar({
   const barRef = useRef<HTMLElement>(null);
   const nameRef = useRef<HTMLSpanElement>(null);
   const movingRef = useRef<HTMLDivElement>(null);
-  const { title, progress } = useCurrentChapter({ barRef, nameRef, movingRef });
+  const { name, progress } = useCurrentChapter({ barRef, nameRef, movingRef });
 
   return (
     <>
@@ -192,11 +246,20 @@ export function ReaderNavbar({
           <button
             onClick={toggleMenu}
             aria-expanded={menuOpen}
-            className="flex min-w-0 h-11 cursor-pointer items-center justify-center gap-1 font-serif font-black"
+            className="flex min-w-0 h-11 cursor-pointer items-center justify-center gap-1"
           >
-            {/* In capitals like the headings, so one can turn into the other without a jump. */}
-            <span ref={nameRef} className={`truncate ${title ? 'text-sm uppercase' : ''}`}>
-              {title ?? 'Annotations Anonymous'}
+            {/* Styled like the headings, so one can turn into the other without a jump. */}
+            <span
+              ref={nameRef}
+              className={`shrink-0 text-center ${
+                name
+                  ? 'whitespace-pre font-bold uppercase'
+                  : // One word per line where the bar is too narrow for both.
+                    'w-min font-serif leading-tight font-black sm:w-auto sm:whitespace-nowrap'
+              }`}
+              style={name ? { fontSize: name.fontSize, lineHeight: name.lineHeight } : undefined}
+            >
+              {name?.text ?? 'Annotations Anonymous'}
             </span>
             <ChevronDown className="size-4 shrink-0" aria-hidden />
             <span className="sr-only">Table of contents</span>
@@ -206,7 +269,7 @@ export function ReaderNavbar({
           </Link>
         </nav>
 
-        {title && (
+        {name && (
           <div
             aria-hidden
             className="absolute bottom-0 left-0 h-0.5 bg-muted-foreground md:hidden"
@@ -227,7 +290,7 @@ export function ReaderNavbar({
         </div>
       </header>
       {/* Outside the header, so it is placed against the screen. */}
-      <div ref={movingRef} aria-hidden className="pointer-events-none fixed z-20 hidden text-center md:!hidden" />
+      <div ref={movingRef} aria-hidden className="pointer-events-none fixed z-20 hidden whitespace-pre text-center uppercase md:!hidden" />
     </>
   );
 }

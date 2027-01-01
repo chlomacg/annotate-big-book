@@ -28,7 +28,7 @@ export function TimelineQuote({ value }: { value: QuoteRef }) {
         <span className="block font-serif text-lg">
           “<QuoteText quote={quote} />”
         </span>
-        <span className="mt-2 block text-sm text-muted-foreground">{quote.citation}</span>
+        <span className="mt-2 block text-xs text-muted-foreground">{quote.citation}</span>
       </button>
       {viewing && <QuoteViewer quoteRef={value} onClose={() => setViewing(false)} />}
     </>

@@ -151,10 +151,12 @@ async function requirePost(viewer: string | null, id: string) {
 
 type StoredPost = Awaited<ReturnType<ReturnType<typeof visiblePosts>['execute']>>[number];
 type FeedPost = Simplify<ChangeFieldIn<StoredPost, 'content', PortableTextBlock[]>>;
+/** `has_replies` counts only replies this viewer may see. */
+type QuotedFeedPost = FeedPost & { has_replies: boolean };
 export type FeedItem = FeedPost & {
   reposted_by?: { handle: string; name: string };
   /** On a quote post: the post it quotes, or null if that one can't be shown to this viewer. */
-  quoted?: FeedPost | null;
+  quoted?: QuotedFeedPost | null;
   /** On the bookmarks list: the viewer's own note. */
   note?: string;
 };
@@ -163,8 +165,12 @@ export type FeedItem = FeedPost & {
 async function withQuotes(viewer: string | null, posts: FeedItem[]) {
   const ids = [...new Set(posts.flatMap((post) => post.quoted_post_id ?? []))];
   if (!ids.length) return posts;
-  const found = (await visiblePosts(viewer).where('post.id', 'in', ids).execute()) as FeedPost[];
-  const byId = new Map(found.map((post) => [post.id, post]));
+  const [found, replies] = await Promise.all([
+    visiblePosts(viewer).where('post.id', 'in', ids).execute() as Promise<FeedPost[]>,
+    visiblePosts(viewer).clearSelect().where('post.parent_id', 'in', ids).select('post.parent_id').distinct().execute(),
+  ]);
+  const answered = new Set(replies.map((reply) => reply.parent_id));
+  const byId = new Map(found.map((post) => [post.id, { ...post, has_replies: answered.has(post.id) }]));
   return posts.map((post) => (post.quoted_post_id ? { ...post, quoted: byId.get(post.quoted_post_id) ?? null } : post));
 }
 

@@ -278,6 +278,17 @@ function ValueListener({ onChange }: { onChange: (value: PortableTextBlock[]) =>
   return null;
 }
 
+/** Focuses the editor each time `request` changes to a new number above 0. */
+function FocusOnRequest({ request }: { request: number }) {
+  const editor = useEditor();
+  // A new editor is read-only for a moment, and can't take focus until that's over.
+  const readOnly = useEditorSelector(editor, (snapshot) => snapshot.context.readOnly);
+  useEffect(() => {
+    if (request && !readOnly) editor.send({ type: 'focus' });
+  }, [editor, request, readOnly]);
+  return null;
+}
+
 function Workspace({ placeholder, compact }: { placeholder: string; compact: boolean }) {
   const editor = useEditor();
   const [target, setTarget] = useState<Target | null>(null);
@@ -360,12 +371,15 @@ export function PostEditor({
   submitLabel = 'Post',
   placeholder = 'Write your post…',
   compact = false,
+  focusRequest = 0,
 }: {
   sendPost: (post: PortableTextBlock[]) => Promise<boolean>;
   draftKey?: string;
   submitLabel?: string;
   placeholder?: string;
   compact?: boolean;
+  /** Raise this number to focus the editor. */
+  focusRequest?: number;
 }) {
   const [initial, setInitial] = useState(() => loadDraft(draftKey));
   const [body, setBody] = useState(initial.body);
@@ -405,6 +419,7 @@ export function PostEditor({
       <div inert={sending}>
         <EditorProvider key={editorKey} initialConfig={{ schemaDefinition, initialValue: initial.body }}>
           <ValueListener onChange={setBody} />
+          <FocusOnRequest request={focusRequest} />
           <Workspace placeholder={placeholder} compact={compact} />
         </EditorProvider>
       </div>
