@@ -150,9 +150,6 @@ const components: PortableTextComponents = {
         {children}
       </h2>
     ),
-    blockquote: ({ children }) => {
-      return <blockquote className="border-l-3 border-l-input p-2 my-2">{children}</blockquote>;
-    },
   },
 };
 

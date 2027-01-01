@@ -43,7 +43,6 @@ import { books } from '@/lib/post-editor/books';
 
 const POST_DRAFT_KEY = 'quote-post-draft';
 
-// No "blockquote" style on purpose: quotes come from the picker or the custom quote dialog.
 const schemaDefinition = defineSchema({
   block: { fields: [{ name: 'indent', type: 'number' }] },
   styles: [{ name: 'normal' }, { name: 'h2' }],

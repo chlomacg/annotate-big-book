@@ -2,6 +2,7 @@ import { Kysely, PostgresDialect } from 'kysely';
 import { Pool } from 'pg';
 import { DB } from '../src/db';
 import { json } from '../src/util';
+import { CUSTOM_QUOTE_TYPE } from '../../web/src/lib/post-editor/post';
 
 const db = new Kysely<DB>({
   dialect: new PostgresDialect({
@@ -67,18 +68,9 @@ async function populateDataForDebugging(db: Kysely<DB>) {
         style: 'normal',
       },
       {
-        _type: 'block',
+        _type: CUSTOM_QUOTE_TYPE,
         _key: '9d37d42b14e9',
-        children: [
-          {
-            _type: 'span',
-            _key: 'fbb373bb8132',
-            text: "Why don't you choose your own conception of God?",
-            marks: [],
-          },
-        ],
-        markDefs: [],
-        style: 'blockquote',
+        text: "Why don't you choose your own conception of God?",
       },
     ]),
   };
