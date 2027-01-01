@@ -1,3 +1,4 @@
+import { Dialog, DialogBackdrop, DialogPanel } from '@headlessui/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Dices, MessagesSquare } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -25,12 +26,15 @@ const ALL_LINKS = titlesAndLinks.flatMap((el) => (Array.isArray(el) ? el.slice(1
 export function TableOfContents({
   open,
   closeMenu,
+  jumpTo,
   settings,
   saveSettings,
   onLogIn,
 }: {
   open: boolean;
   closeMenu: () => void;
+  /** Closes the menu and goes to a chapter. */
+  jumpTo: (chapter: string) => void;
   settings: Settings;
   saveSettings: Setter<Settings>;
   onLogIn: () => void;
@@ -69,13 +73,6 @@ export function TableOfContents({
     navRef.current?.animate([{ opacity: 0.1 }, { opacity: 1 }], { duration: 350, easing: 'ease-out' });
   }, [unsavedSettings.font]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => e.key === 'Escape' && closeMenu();
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, closeMenu]);
-
   const openAllSubMenus = useCallback(() => {
     navRef.current?.querySelectorAll('details').forEach((el) => {
       el.open = true;
@@ -85,58 +82,76 @@ export function TableOfContents({
   const { activeItem, selectedItem, spin, registerItemRef } = useChapterRoulette({
     links: ALL_LINKS,
     onBeforeSpin: openAllSubMenus,
-    onComplete: closeMenu,
   });
 
   return (
-    <aside
-      id="sidebar"
-      inert={!open}
-      className={`${open ? '' : 'translate-x-full'} ${unsavedSettings.font} bg-background border-l border-border z-60 overflow-y-auto fixed inset-y-0 right-0 w-76 transform transition-transform duration-300 ease-in-out`}
+    // Kept mounted, so a change of settings or a spin carries on while it's closed.
+    <Dialog
+      open={open}
+      onClose={closeMenu}
+      unmount={false}
+      transition
+      aria-label="Table of contents"
+      className="relative z-60"
     >
-      <SidebarHeader
-        onToggleSettings={() => setSettingsPaneOpen((prev) => !prev)}
-        onClose={closeMenu}
-        onLogIn={onLogIn}
+      <DialogBackdrop
+        transition
+        className="fixed inset-0 bg-black/50 transition-opacity duration-300 data-closed:opacity-0"
       />
-
-      <ReaderSettingsMenu
-        menuOpen={settingsPaneOpen}
-        settings={settings}
-        unsavedSettings={unsavedSettings}
-        setUnsavedSettings={setUnsavedSettings}
-      />
-
-      <nav
-        className={`bg-background space-y-4 px-4 pb-6 z-20 transition-[font-size,line-height] duration-300 motion-reduce:transition-none ${TITLE_SIZE[unsavedSettings.fontSize]}`}
-        ref={navRef}
+      <DialogPanel
+        transition
+        className={`${unsavedSettings.font} bg-background border-l border-border overflow-y-auto fixed inset-y-0 right-0 w-76 subpixel-antialiased transition-transform duration-300 ease-in-out data-closed:translate-x-full`}
       >
-        <Link
-          to={FEED_PATH}
-          className="flex w-fit items-center gap-2 rounded-lg px-4 py-2.5 font-medium bg-muted hover:bg-secondary text-secondary-foreground hover:text-foreground"
-        >
-          <span>Go to the feed</span>
-          <MessagesSquare />
-        </Link>
+        <SidebarHeader
+          onToggleSettings={() => setSettingsPaneOpen((prev) => !prev)}
+          onClose={closeMenu}
+          onLogIn={onLogIn}
+        />
 
-        <button
-          onClick={spin}
-          className="cursor-pointer flex items-center gap-2 rounded-lg px-4 py-2.5 font-medium bg-muted hover:bg-secondary text-secondary-foreground hover:text-foreground"
-        >
-          <span>I'm feeling lucky</span>
-          <Dices />
-        </button>
+        <ReaderSettingsMenu
+          menuOpen={settingsPaneOpen}
+          settings={settings}
+          unsavedSettings={unsavedSettings}
+          setUnsavedSettings={setUnsavedSettings}
+        />
 
-        <div className="block">
-          <span>Table of Contents</span>
-          <TocList
-            items={titlesAndLinks}
-            activeItem={activeItem}
-            selectedItem={selectedItem}
-            registerItemRef={registerItemRef}
-          />
-        </div>
-      </nav>
-    </aside>
+        <nav
+          className={`bg-background space-y-4 px-4 pb-6 z-20 transition-[font-size,line-height] duration-300 motion-reduce:transition-none ${TITLE_SIZE[unsavedSettings.fontSize]}`}
+          ref={navRef}
+          onClick={(e) => {
+            const chapter = (e.target as Element).closest('a')?.getAttribute('href')?.split('/#')[1];
+            if (!chapter || e.metaKey || e.ctrlKey || e.shiftKey) return;
+            e.preventDefault();
+            jumpTo(chapter);
+          }}
+        >
+          <Link
+            to={FEED_PATH}
+            className="flex w-fit items-center gap-2 rounded-lg px-4 py-2.5 font-medium bg-muted hover:bg-secondary text-secondary-foreground hover:text-foreground"
+          >
+            <span>Go to the feed</span>
+            <MessagesSquare />
+          </Link>
+
+          <button
+            onClick={spin}
+            className="cursor-pointer flex items-center gap-2 rounded-lg px-4 py-2.5 font-medium bg-muted hover:bg-secondary text-secondary-foreground hover:text-foreground"
+          >
+            <span>I'm feeling lucky</span>
+            <Dices />
+          </button>
+
+          <div className="block">
+            <span>Table of Contents</span>
+            <TocList
+              items={titlesAndLinks}
+              activeItem={activeItem}
+              selectedItem={selectedItem}
+              registerItemRef={registerItemRef}
+            />
+          </div>
+        </nav>
+      </DialogPanel>
+    </Dialog>
   );
 }

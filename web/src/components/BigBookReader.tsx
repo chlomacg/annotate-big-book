@@ -8,6 +8,7 @@ import { BookProgressProvider } from '@/lib/hooks/BookProgressProvider';
 import { loadSettings, storeSettings } from '@/lib/readerSettings';
 import { ReaderNavbar } from './ReaderNavbar';
 import { ReaderFind, type Finder } from './ReaderFind';
+import { closeThen } from '@/lib/closeThen';
 import { captureSpot, keepSpotOnResize } from '@/lib/readingSpot';
 
 export function BigBookReader() {
@@ -47,7 +48,21 @@ export function BigBookReader() {
       setLoginPrompted(true);
     };
 
-  const closeMenu = () => setMenuOpen(false);
+  const closeMenu = () => {
+    // Settings changed in the menu move the page, and on iPhones closing it would undo that.
+    const keepSpot = captureSpot(contentRef.current!);
+    closeThen(
+      () => setMenuOpen(false),
+      () => keepSpot?.(),
+    );
+  };
+  const jumpTo = (chapter: string) =>
+    closeThen(
+      () => setMenuOpen(false),
+      () => {
+        window.location.hash = chapter;
+      },
+    );
 
   // The book renders after the browser has already looked for `#chapter`, so jump there ourselves.
   useEffect(() => {
@@ -63,19 +78,16 @@ export function BigBookReader() {
           <ReaderNavbar menuOpen={menuOpen} toggleMenu={() => setMenuOpen(!menuOpen)} onFind={setFinder} />
           <ReaderFind open={finder} contentRef={contentRef} onClose={closeFinder} />
 
-          <div
-            id="backdrop"
-            className={`${menuOpen ? '' : 'hidden'} fixed inset-0 z-30 bg-black/50 transition-opacity`}
-          >
-            <button className="w-full h-full" onClick={closeMenu}></button>
-          </div>
-
           <TableOfContents
-            onLogIn={promptLogin({ message: 'Hello 👋', description: 'Come on in!' })}
+            onLogIn={() => {
+              closeMenu();
+              promptLogin({ message: 'Hello 👋', description: 'Come on in!' })();
+            }}
             settings={settings}
             saveSettings={saveSettings}
             open={menuOpen}
             closeMenu={closeMenu}
+            jumpTo={jumpTo}
           />
           <div
             ref={contentRef}

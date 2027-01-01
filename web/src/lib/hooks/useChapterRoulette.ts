@@ -3,10 +3,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 type UseChapterRouletteOptions = {
   links: string[];
   onBeforeSpin?: () => void;
-  onComplete: () => void;
 };
 
-export function useChapterRoulette({ links, onBeforeSpin, onComplete }: UseChapterRouletteOptions) {
+export function useChapterRoulette({ links, onBeforeSpin }: UseChapterRouletteOptions) {
   const [activeItem, setActiveItem] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<string | null>(null);
   const [isSpinning, setIsSpinning] = useState(false);
@@ -54,10 +53,7 @@ export function useChapterRoulette({ links, onBeforeSpin, onComplete }: UseChapt
         setSelectedItem(winnerLink);
         setIsSpinning(false);
 
-        timeoutRef.current = setTimeout(() => {
-          itemRefs.current.get(winnerLink)?.click();
-          onComplete();
-        }, 1500);
+        timeoutRef.current = setTimeout(() => itemRefs.current.get(winnerLink)?.click(), 1500);
         return;
       }
 
@@ -65,7 +61,7 @@ export function useChapterRoulette({ links, onBeforeSpin, onComplete }: UseChapt
     };
 
     tick(0);
-  }, [links, isSpinning, onBeforeSpin, onComplete]);
+  }, [links, isSpinning, onBeforeSpin]);
 
   return { activeItem, selectedItem, isSpinning, spin, registerItemRef };
 }

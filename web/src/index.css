@@ -108,6 +108,17 @@ html {
   background-color: var(--background);
 }
 
+/*
+ * Headless UI hides the page's scrollbar while a dialog is open. Where scrollbars take up room, that
+ * re-wraps the whole book for a moment, which can lose the reader's place. Phones keep the lock.
+ */
+@media not (pointer: coarse) {
+  html {
+    overflow: visible !important;
+    padding-right: 0 !important;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
