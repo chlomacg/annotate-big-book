@@ -7,6 +7,9 @@ import { ErrorBoundary } from './components/ui/ErrorBoundary.tsx';
 
 import './index.css';
 import App from './App.tsx';
+import { introAnimation } from './lib/introAnimation.ts';
+
+await introAnimation();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
