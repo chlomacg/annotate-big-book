@@ -15,7 +15,7 @@ import { defineBehavior, execute, forward, raise } from '@portabletext/editor/be
 import { BehaviorPlugin, NodePlugin } from '@portabletext/editor/plugins';
 import * as selectors from '@portabletext/editor/selectors';
 import { createContext, useContext, useEffect, useId, useState } from 'react';
-import { IndentDecrease, IndentIncrease } from 'lucide-react';
+import { Heading, Bold, IndentDecrease, IndentIncrease, Italic } from 'lucide-react';
 import { indentStyle } from '@/lib/post-editor/indent';
 import { trimPortableTextBlocks } from '@/lib/utils';
 import { LIMITS } from '@/lib/post-editor/limits';
@@ -161,7 +161,18 @@ const behaviors = [
 const buttonClass =
   'rounded-md px-2 sm:px-3 py-1.5 text-sm hover:bg-muted aria-pressed:bg-primary aria-pressed:text-primary-foreground';
 
-function ToggleButton({ kind, name, label }: { kind: 'decorator' | 'style'; name: string; label: string }) {
+function ToggleButton({
+  kind,
+  name,
+  label,
+  children = label,
+}: {
+  kind: 'decorator' | 'style';
+  name: string;
+  label: string;
+  /** An icon to show instead of the label. */
+  children?: React.ReactNode;
+}) {
   const editor = useEditor();
   const active = useEditorSelector(
     editor,
@@ -171,6 +182,8 @@ function ToggleButton({ kind, name, label }: { kind: 'decorator' | 'style'; name
     <button
       type="button"
       className={buttonClass}
+      aria-label={label}
+      title={label}
       aria-pressed={active}
       onMouseDown={(e) => e.preventDefault()}
       onClick={() => {
@@ -180,7 +193,7 @@ function ToggleButton({ kind, name, label }: { kind: 'decorator' | 'style'; name
         editor.send({ type: 'focus' });
       }}
     >
-      {label}
+      {children}
     </button>
   );
 }
@@ -315,9 +328,15 @@ function Workspace({ placeholder, compact }: { placeholder: string; compact: boo
     <OpenPicker.Provider value={setTarget}>
       <div className="rounded-xl border border-input bg-card text-card-foreground shadow-sm">
         <div className="flex flex-wrap gap-0.5 border-b border-border p-1.5 sm:gap-1 sm:p-2">
-          <ToggleButton kind="style" name="h2" label="Heading" />
-          <ToggleButton kind="decorator" name="strong" label="Bold" />
-          <ToggleButton kind="decorator" name="em" label="Italic" />
+          <ToggleButton kind="style" name="h2" label="Heading">
+            <Heading className="size-5" strokeWidth={2.5} />
+          </ToggleButton>
+          <ToggleButton kind="decorator" name="strong" label="Bold">
+            <Bold className="size-5" strokeWidth={2.5} />
+          </ToggleButton>
+          <ToggleButton kind="decorator" name="em" label="Italic">
+            <Italic className="size-5" />
+          </ToggleButton>
           <IndentButton delta={-1} label="Decrease indent">
             <IndentDecrease className="size-5" />
           </IndentButton>
