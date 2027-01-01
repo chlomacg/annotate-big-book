@@ -1,4 +1,5 @@
 import {
+  defineAnnotation,
   defineBlockObject,
   defineDecorator,
   defineSchema,
@@ -7,19 +8,31 @@ import {
   PortableTextEditable,
   useEditor,
   useEditorSelector,
+  keyGenerator,
   type BlockObjectRenderProps,
   type Editor,
+  type EditorSelection,
   type PortableTextBlock,
 } from '@portabletext/editor';
 import { defineBehavior, execute, forward, raise } from '@portabletext/editor/behaviors';
 import { BehaviorPlugin, NodePlugin } from '@portabletext/editor/plugins';
 import * as selectors from '@portabletext/editor/selectors';
 import { createContext, useContext, useEffect, useId, useState } from 'react';
-import { Heading, Bold, IndentDecrease, IndentIncrease, Italic } from 'lucide-react';
+import { Heading, Bold, IndentDecrease, IndentIncrease, Italic, Link, Quote } from 'lucide-react';
 import { indentStyle } from '@/lib/post-editor/indent';
 import { trimPortableTextBlocks } from '@/lib/utils';
 import { LIMITS } from '@/lib/post-editor/limits';
-import { QUOTE_TYPE, resolveQuote, toSubmission, type QuoteRef } from '@/lib/post-editor/post';
+import {
+  CUSTOM_QUOTE_TYPE,
+  LINK_TYPE,
+  QUOTE_TYPE,
+  resolveQuote,
+  toSubmission,
+  type CustomQuoteRef,
+  type QuoteRef,
+} from '@/lib/post-editor/post';
+import { CustomQuote } from './CustomQuote';
+import { CustomQuoteDialog, LinkDialog } from './InsertDialogs';
 import { QuotePicker } from './QuotePicker';
 import { toast } from '../ui/toast';
 import { QuoteText } from './QuoteText';
@@ -28,11 +41,12 @@ import { books } from '@/lib/post-editor/books';
 
 const POST_DRAFT_KEY = 'quote-post-draft';
 
-// No "blockquote" style on purpose: quotes can only come from the picker.
+// No "blockquote" style on purpose: quotes come from the picker or the custom quote dialog.
 const schemaDefinition = defineSchema({
   block: { fields: [{ name: 'indent', type: 'number' }] },
   styles: [{ name: 'normal' }, { name: 'h2' }],
   decorators: [{ name: 'strong' }, { name: 'em' }],
+  annotations: [{ name: LINK_TYPE, fields: [{ name: 'href', type: 'string' }] }],
   blockObjects: [
     {
       name: QUOTE_TYPE,
@@ -42,14 +56,68 @@ const schemaDefinition = defineSchema({
         { name: 'ranges', type: 'string' },
       ],
     },
+    {
+      name: CUSTOM_QUOTE_TYPE,
+      fields: [
+        { name: 'text', type: 'string' },
+        { name: 'source', type: 'string' },
+      ],
+    },
   ],
 });
 
-type Target = { path?: BlockObjectRenderProps['path']; initial?: QuoteRef };
+type Path = BlockObjectRenderProps['path'];
+/** The dialog that's open. A `path` means it's editing the quote there. */
+type Target =
+  | { kind: 'book'; path?: Path; initial?: QuoteRef }
+  | { kind: 'custom'; path?: Path; initial?: CustomQuoteRef }
+  | { kind: 'link'; at: EditorSelection; href?: string };
 const OpenPicker = createContext<(target: Target) => void>(() => {});
 
-function QuoteBlock({ attributes, children, node, path, selected }: BlockObjectRenderProps) {
+function RemoveButton({ path }: { path: Path }) {
   const editor = useEditor();
+  return (
+    <button
+      type="button"
+      className="underline"
+      onClick={() => {
+        editor.send({ type: 'delete.block', at: path as never });
+        editor.send({ type: 'focus' });
+      }}
+    >
+      Remove
+    </button>
+  );
+}
+
+function CustomQuoteBlock({ attributes, children, node, path, selected }: BlockObjectRenderProps) {
+  const openDialog = useContext(OpenPicker);
+  const quote = node as unknown as CustomQuoteRef;
+  return (
+    <div {...attributes}>
+      {children}
+      <div contentEditable={false} className={`rounded-r-lg select-none ${selected ? 'ring-2 ring-primary' : ''}`}>
+        <CustomQuote
+          value={quote}
+          actions={
+            <span className="flex gap-3 text-sm">
+              <button
+                type="button"
+                className="underline"
+                onClick={() => openDialog({ kind: 'custom', path, initial: quote })}
+              >
+                Edit
+              </button>
+              <RemoveButton path={path} />
+            </span>
+          }
+        />
+      </div>
+    </div>
+  );
+}
+
+function QuoteBlock({ attributes, children, node, path, selected }: BlockObjectRenderProps) {
   const openPicker = useContext(OpenPicker);
   const ref = node as unknown as QuoteRef;
   const quote = resolveQuote(books, ref);
@@ -71,19 +139,10 @@ function QuoteBlock({ attributes, children, node, path, selected }: BlockObjectR
         </blockquote>
         <figcaption className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
           <span className="flex-1">{quote?.citation}</span>
-          <button type="button" className="underline" onClick={() => openPicker({ path, initial: ref })}>
+          <button type="button" className="underline" onClick={() => openPicker({ kind: 'book', path, initial: ref })}>
             Edit
           </button>
-          <button
-            type="button"
-            className="underline"
-            onClick={() => {
-              editor.send({ type: 'delete.block', at: path as never });
-              editor.send({ type: 'focus' });
-            }}
-          >
-            Remove
-          </button>
+          <RemoveButton path={path} />
         </figcaption>
       </figure>
     </div>
@@ -107,6 +166,15 @@ const nodes = [
   }),
   defineDecorator({ type: 'strong', render: ({ children }) => <strong>{children}</strong> }),
   defineDecorator({ type: 'em', render: ({ children }) => <em>{children}</em> }),
+  defineAnnotation({
+    type: LINK_TYPE,
+    render: ({ annotation, children }) => (
+      <span className="text-primary underline" title={String((annotation as { href?: unknown }).href ?? '')}>
+        {children}
+      </span>
+    ),
+  }),
+  defineBlockObject({ type: CUSTOM_QUOTE_TYPE, render: (props) => <CustomQuoteBlock {...props} /> }),
   defineBlockObject({ type: QUOTE_TYPE, render: (props) => <QuoteBlock {...props} /> }),
 ];
 
@@ -228,6 +296,63 @@ function IndentButton({ delta, label, children }: { delta: 1 | -1; label: string
   );
 }
 
+function LinkButton() {
+  const editor = useEditor();
+  const openDialog = useContext(OpenPicker);
+  const active = useEditorSelector(editor, selectors.isActiveAnnotation(LINK_TYPE, { mode: 'partial' }));
+  return (
+    <button
+      type="button"
+      className={buttonClass}
+      aria-label="Link"
+      title="Link"
+      aria-pressed={active}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={() => {
+        const snapshot = editor.getSnapshot();
+        const link = selectors.getActiveAnnotations(snapshot).find((a) => a._type === LINK_TYPE);
+        openDialog({
+          kind: 'link',
+          at: snapshot.context.selection,
+          href: active ? String((link as { href?: unknown } | undefined)?.href ?? '') : undefined,
+        });
+      }}
+    >
+      <Link className="size-5" />
+    </button>
+  );
+}
+
+/** Links the text at `at`, changes the link the cursor is in, or adds `text` as a new link. */
+function saveLink(editor: Editor, at: EditorSelection, href: string, text: string) {
+  if (at) editor.send({ type: 'select', at });
+  const snapshot = editor.getSnapshot();
+  const annotation = { name: LINK_TYPE, value: { href } };
+  if (selectors.isSelectionExpanded(snapshot)) {
+    editor.send({ type: 'annotation.add', annotation });
+    return;
+  }
+
+  const block = selectors.getFocusTextBlock(snapshot);
+  const link = selectors.getActiveAnnotations(snapshot).find((a) => a._type === LINK_TYPE);
+  if (block && link) {
+    const markDefs = block.node.markDefs?.map((def) => (def._key === link._key ? { ...def, href } : def));
+    editor.send({ type: 'block.set', at: block.path, props: { markDefs } });
+    return;
+  }
+
+  if (!block) {
+    // The cursor is on a quote, or was never in the editor.
+    const children = [{ _type: 'span', _key: keyGenerator(), text: '', marks: [] }];
+    editor.send({ type: 'insert.block', block: { _type: 'block', children }, placement: 'auto', select: 'end' });
+  }
+  editor.send({ type: 'insert.text', text });
+  const end = editor.getSnapshot().context.selection?.focus;
+  if (!end) return;
+  const start = { ...end, offset: end.offset - text.length };
+  editor.send({ type: 'annotation.add', annotation, at: { anchor: start, focus: end } });
+}
+
 /** Keys that edit the text or move the cursor. */
 const usesTheEditor = (e: React.KeyboardEvent) =>
   (e.key.length === 1 && !e.ctrlKey && !e.metaKey) ||
@@ -312,16 +437,21 @@ function Workspace({ placeholder, compact }: { placeholder: string; compact: boo
     if (refocus) editor.send({ type: 'focus' });
   }, [editor, refocus]);
 
-  const save = (ref: QuoteRef) => {
-    if (target?.path) {
-      editor.send({ type: 'block.set', at: target.path as never, props: ref });
+  const close = () => setTarget(null);
+  const finish = () => {
+    close();
+    setRefocus((n) => n + 1);
+  };
+
+  const saveQuote = (type: string, path: Path | undefined, props: QuoteRef | CustomQuoteRef) => {
+    if (path) {
+      editor.send({ type: 'block.set', at: path as never, props });
     } else {
-      editor.send({ type: 'insert.block', block: { _type: QUOTE_TYPE, ...ref }, placement: 'auto', select: 'end' });
+      editor.send({ type: 'insert.block', block: { _type: type, ...props }, placement: 'auto', select: 'end' });
       // Leave a line to keep writing on when the quote lands at the end of the post.
       if (!selectors.getNextBlock(editor.getSnapshot())) editor.send({ type: 'insert.break' });
     }
-    setTarget(null);
-    setRefocus((n) => n + 1);
+    finish();
   };
 
   return (
@@ -343,10 +473,21 @@ function Workspace({ placeholder, compact }: { placeholder: string; compact: boo
           <IndentButton delta={1} label="Increase indent">
             <IndentIncrease className="size-5" />
           </IndentButton>
+          <LinkButton />
+          <button
+            type="button"
+            className={buttonClass}
+            aria-label="Your own quote"
+            title="Your own quote"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setTarget({ kind: 'custom' })}
+          >
+            <Quote className="size-5" />
+          </button>
           <button
             type="button"
             className="ml-auto rounded-md bg-primary px-2 sm:px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-            onClick={() => setTarget({})}
+            onClick={() => setTarget({ kind: 'book' })}
           >
             + Quote
           </button>
@@ -355,7 +496,40 @@ function Workspace({ placeholder, compact }: { placeholder: string; compact: boo
         <BehaviorPlugin behaviors={behaviors} />
         <Editable placeholder={placeholder} compact={compact} />
       </div>
-      {target && <QuotePicker books={books} initial={target.initial} onSave={save} onClose={() => setTarget(null)} />}
+      {target?.kind === 'book' && (
+        <QuotePicker
+          books={books}
+          initial={target.initial}
+          onSave={(ref) => saveQuote(QUOTE_TYPE, target.path, ref)}
+          onClose={close}
+        />
+      )}
+      {target?.kind === 'custom' && (
+        <CustomQuoteDialog
+          initial={target.initial}
+          onSave={(quote) => saveQuote(CUSTOM_QUOTE_TYPE, target.path, quote)}
+          onClose={close}
+        />
+      )}
+      {target?.kind === 'link' && (
+        <LinkDialog
+          href={target.href}
+          needsText={target.href === undefined && !selectors.isSelectionExpanded(editor.getSnapshot())}
+          onSave={(href, text) => {
+            saveLink(editor, target.at, href, text);
+            finish();
+          }}
+          onRemove={
+            target.href === undefined
+              ? undefined
+              : () => {
+                  if (target.at) editor.send({ type: 'annotation.remove', annotation: { name: LINK_TYPE }, at: target.at });
+                  finish();
+                }
+          }
+          onClose={close}
+        />
+      )}
     </OpenPicker.Provider>
   );
 }
@@ -421,7 +595,7 @@ export function PostEditor({
   const submit = () => {
     if (!body || sending) return;
     setSending(true);
-    sendPost(body)
+    sendPost(post.body)
       .then((sent) => {
         if (!sent) return;
         removeDraft(draftKey); // here as well: the editor may have been closed while sending

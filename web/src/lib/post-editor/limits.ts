@@ -7,5 +7,8 @@ export const LIMITS = {
   quotes: 50,
   passagesPerQuote: 10,
   wordsPerQuote: 600,
+  customQuoteLength: 5_000, // a quote someone typed in; also counts towards textLength
+  sourceLength: 200,
+  linkLength: 2_000,
   indent: 5, // deepest indent level of a text block
 };

@@ -2,16 +2,20 @@
  * Server-side check for submitted posts. No React or browser code, so it runs anywhere.
  *
  * It never copies client data wholesale: the returned post is rebuilt field by field,
- * and all quote text and citations come from the server's own copy of the books.
+ * and the text and citations of book quotes come from the server's own copy of the books.
+ * Custom quotes are the author's own typing, so they're only checked for size.
  */
 import type { Book } from './bookModel';
 import { LIMITS } from './limits';
-import { QUOTE_TYPE } from './post';
+import { parseLink } from './link';
+import { CUSTOM_QUOTE_TYPE, LINK_TYPE, QUOTE_TYPE } from './post';
 import { condense, normalizeRanges, parseRanges, serializeRanges } from './quote';
 
 export type VerifiedSpan = { _type: 'span'; _key: string; text: string; marks: string[] };
+export type VerifiedLink = { _type: typeof LINK_TYPE; _key: string; href: string };
 export type VerifiedBlock =
-  | { _type: 'block'; _key: string; style: string; indent?: number; markDefs: never[]; children: VerifiedSpan[] }
+  | { _type: 'block'; _key: string; style: string; indent?: number; markDefs: VerifiedLink[]; children: VerifiedSpan[] }
+  | { _type: typeof CUSTOM_QUOTE_TYPE; _key: string; text: string; source?: string }
   | {
       _type: typeof QUOTE_TYPE;
       _key: string;
@@ -37,6 +41,14 @@ function check(condition: unknown, message: string): asserts condition {
 type Obj = Record<string, unknown>;
 const isObject = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isKey = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{1,64}$/.test(v);
+
+function verifyLink(def: unknown): VerifiedLink {
+  check(isObject(def) && def._type === LINK_TYPE && isKey(def._key), 'Part of the text is malformed.');
+  check(!MARKS.includes(def._key), 'Part of the text is malformed.');
+  const href = parseLink(def.href);
+  check(href, 'A link doesn’t go to a valid web address.');
+  return { _type: LINK_TYPE, _key: def._key, href };
+}
 
 function verifyQuote(books: Book[], block: Obj, _key: string): VerifiedBlock {
   const book = books.find((b) => b.id === block.bookId);
@@ -83,6 +95,13 @@ export function verifyPost(books: Book[], input: unknown): Result {
     const keys = new Set<string>();
     let textLength = 0;
     let quotes = 0;
+    const countText = (text: string) => {
+      textLength += text.length;
+      check(
+        textLength <= LIMITS.textLength,
+        `A post can be at most ${LIMITS.textLength.toLocaleString('en-US')} characters.`,
+      );
+    };
 
     const verified = body.map((block): VerifiedBlock => {
       check(isObject(block), 'Part of the post is malformed.');
@@ -95,8 +114,23 @@ export function verifyPost(books: Book[], input: unknown): Result {
         return verifyQuote(books, block, _key);
       }
 
+      if (_type === CUSTOM_QUOTE_TYPE) {
+        const { text, source = '' } = block;
+        check(typeof text === 'string' && text.trim(), 'A quote is empty.');
+        check(
+          text.length <= LIMITS.customQuoteLength,
+          `A quote can be at most ${LIMITS.customQuoteLength.toLocaleString('en-US')} characters.`,
+        );
+        check(
+          typeof source === 'string' && source.length <= LIMITS.sourceLength,
+          `A quote’s source can be at most ${LIMITS.sourceLength} characters.`,
+        );
+        countText(text + source);
+        return { _type, _key, text: text.trim(), ...(source.trim() ? { source: source.trim() } : {}) };
+      }
+
       check(_type === 'block', 'The post contains something that isn’t allowed, such as an image or embed.');
-      const { style, children, markDefs, listItem } = block;
+      const { style, children, markDefs = [], listItem } = block;
       check(typeof style === 'string' && STYLES.includes(style), 'The post uses a text style that isn’t allowed.');
       check(listItem === undefined, 'Lists aren’t supported in posts yet.');
       const { indent } = block;
@@ -106,9 +140,12 @@ export function verifyPost(books: Book[], input: unknown): Result {
         `A line can be indented at most ${LIMITS.indent} levels.`,
       );
       check(
-        markDefs === undefined || (Array.isArray(markDefs) && markDefs.length === 0),
-        'Links and annotations aren’t allowed in posts.',
+        Array.isArray(markDefs) && markDefs.length <= LIMITS.spansPerBlock,
+        `A paragraph can have at most ${LIMITS.spansPerBlock} links.`,
       );
+      const links = markDefs.map(verifyLink);
+      const linkKeys = new Set(links.map((link) => link._key));
+      check(linkKeys.size === links.length, 'Part of the text is malformed.');
       check(
         Array.isArray(children) && children.length <= LIMITS.spansPerBlock,
         `A paragraph has too many formatting changes (at most ${LIMITS.spansPerBlock}).`,
@@ -119,19 +156,18 @@ export function verifyPost(books: Book[], input: unknown): Result {
         _key,
         style,
         ...(indent ? { indent: indent as number } : {}),
-        markDefs: [],
+        markDefs: links,
         children: children.map((span): VerifiedSpan => {
           check(isObject(span) && span._type === 'span' && isKey(span._key), 'Part of the text is malformed.');
           const { text, marks = [] } = span;
           check(typeof text === 'string', 'Part of the text is malformed.');
-          textLength += text.length;
+          countText(text);
           check(
-            textLength <= LIMITS.textLength,
-            `A post can be at most ${LIMITS.textLength.toLocaleString('en-US')} characters.`,
-          );
-          check(
-            Array.isArray(marks) && marks.length <= MARKS.length && marks.every((m) => MARKS.includes(m)),
-            'Only bold and italic formatting are allowed.',
+            Array.isArray(marks) &&
+              marks.length <= MARKS.length + 1 && // a span can be in one link
+              marks.every((m) => MARKS.includes(m) || linkKeys.has(m)) &&
+              marks.filter((m) => linkKeys.has(m)).length <= 1,
+            'Only bold, italic and links are allowed.',
           );
           return { _type: 'span', _key: span._key, text, marks: [...marks] as string[] };
         }),

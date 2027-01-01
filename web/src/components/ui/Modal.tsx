@@ -6,7 +6,10 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
-    if (!dialog.current?.open) dialog.current?.showModal();
+    if (!dialog.current || dialog.current.open) return;
+    dialog.current.showModal();
+    // React's autoFocus runs before the dialog is showing, so the Close button would get focus instead.
+    dialog.current.querySelector<HTMLElement>('[data-autofocus]')?.focus();
   }, []);
 
   return (

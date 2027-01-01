@@ -5,7 +5,9 @@ import { PortableText, type PortableTextComponents } from '@portabletext/react';
 import { PostTimestamp } from './PostTimestamp';
 import ProfilePicture from './ProfilePicture';
 import { TimelineQuote } from './timeline/TimelineQuote';
-import { QUOTE_TYPE } from '@/lib/post-editor/post';
+import { CUSTOM_QUOTE_TYPE, LINK_TYPE, QUOTE_TYPE } from '@/lib/post-editor/post';
+import { parseLink } from '@/lib/post-editor/link';
+import { CustomQuote } from './post-editor/CustomQuote';
 import { indentStyle } from '@/lib/post-editor/indent';
 import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import { Collapsible } from './Collapsible';
@@ -126,9 +128,20 @@ function FadingLine({ style, children }: { style?: React.CSSProperties; children
 }
 
 const components: PortableTextComponents = {
-  marks: {},
+  marks: {
+    [LINK_TYPE]: ({ children, value }) => {
+      const href = parseLink(value?.href);
+      if (!href) return <>{children}</>;
+      return (
+        <a href={href} target="_blank" rel="noopener noreferrer nofollow ugc" className="text-primary underline">
+          {children}
+        </a>
+      );
+    },
+  },
   types: {
     [QUOTE_TYPE]: TimelineQuote,
+    [CUSTOM_QUOTE_TYPE]: ({ value }) => <CustomQuote value={value} />,
   },
   block: {
     normal: ({ children, value }) => <p style={indentStyle(value)}>{children}</p>,

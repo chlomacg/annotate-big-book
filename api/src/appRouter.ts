@@ -10,7 +10,6 @@ import { type CreateExpressContextOptions } from '@trpc/server/adapters/express'
 import { fromNodeHeaders } from 'better-auth/node';
 import { parseDisplayName, parseHandle } from './shared/profile';
 import { verifyPost } from '../../web/src/lib/post-editor/verify';
-import { QUOTE_TYPE } from '../../web/src/lib/post-editor/post';
 import { books } from './books';
 
 // created for each request
@@ -311,7 +310,7 @@ async function createPost(
   const checked = verifyPost(books, { title: '', body: input });
   if (!checked.ok) throw new TRPCError({ code: 'BAD_REQUEST', message: checked.error });
   const { body } = checked.post;
-  if (!body.some((b) => b._type === QUOTE_TYPE || b.children.some((span) => span.text.trim()))) {
+  if (!body.some((b) => b._type !== 'block' || b.children.some((span) => span.text.trim()))) {
     throw new TRPCError({ code: 'BAD_REQUEST', message: 'Your post is empty. Write something or add a quote first.' });
   }
 

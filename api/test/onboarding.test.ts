@@ -243,9 +243,29 @@ describe('post checking', () => {
     expect(JSON.stringify(post.content)).not.toMatch(/made up|extra/);
   });
 
+  it('keeps links and custom quotes, without extra fields', async () => {
+    const caller = await onboardedCaller();
+    await caller.post.send([
+      {
+        ...paragraph[0],
+        markDefs: [{ _type: 'link', _key: 'l', href: 'https://example.com/a', onclick: 'extra' }],
+        children: [{ _type: 'span', _key: 'b', text: 'hi', marks: ['strong', 'l'] }],
+      },
+      { _type: 'customQuote', _key: 'c', text: ' Easy does it ', source: 'A friend', extra: 1 },
+    ]);
+    const [post] = await caller.post.explore(1);
+    expect(post.content).toMatchObject([
+      { markDefs: [{ _type: 'link', _key: 'l', href: 'https://example.com/a' }], children: [{ marks: ['strong', 'l'] }] },
+      { _type: 'customQuote', text: 'Easy does it', source: 'A friend' },
+    ]);
+    expect(JSON.stringify(post.content)).not.toMatch(/extra/);
+  });
+
   it.each([
     ['an unknown block type', [{ _type: 'image', _key: 'a' }]],
-    ['a link annotation', [{ ...paragraph[0], markDefs: [{ _type: 'link', _key: 'l' }] }]],
+    ['a link with no address', [{ ...paragraph[0], markDefs: [{ _type: 'link', _key: 'l' }] }]],
+    ['a script link', [{ ...paragraph[0], markDefs: [{ _type: 'link', _key: 'l', href: 'javascript:alert(1)' }] }]],
+    ['an empty custom quote', [{ _type: 'customQuote', _key: 'c', text: ' ' }]],
     ['a made-up chapter', [{ ...quote, chapterId: 'nope' }]],
     ['ranges outside the chapter', [{ ...quote, ranges: '0-999999' }]],
     ['an empty post', [{ ...paragraph[0], children: [{ _type: 'span', _key: 'b', text: '  ' }] }]],
