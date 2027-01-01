@@ -84,13 +84,13 @@ ol.list-alpha-parentheses li::marker {
 .dark {
   color-scheme: dark;
   --background: #000000;
-  --foreground: #ededed;
+  --foreground: #eee;
   --card: #111111;
-  --card-foreground: #ededed;
+  --card-foreground: #eee;
   --muted: #1c1c1c;
   --muted-foreground: #b8b8b8;
   --secondary: #2a2a2a;
-  --secondary-foreground: #ededed;
+  --secondary-foreground: #eee;
   --primary: #e6511f;
   --primary-foreground: #1a0f00;
   --checked: #e6511f;
