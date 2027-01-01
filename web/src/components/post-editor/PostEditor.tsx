@@ -21,6 +21,8 @@ import { createContext, useContext, useEffect, useId, useState } from 'react';
 import { Heading, Bold, IndentDecrease, IndentIncrease, Italic, Link, Quote } from 'lucide-react';
 import { indentStyle } from '@/lib/post-editor/indent';
 import { trimPortableTextBlocks } from '@/lib/utils';
+import { autoLink, cursorInBlock, rangeInBlock } from '@/lib/post-editor/autoLink';
+import { findLinks } from '@/lib/post-editor/link';
 import { LIMITS } from '@/lib/post-editor/limits';
 import {
   CUSTOM_QUOTE_TYPE,
@@ -179,6 +181,18 @@ const nodes = [
 ];
 
 const behaviors = [
+  // Pasting an address over selected words links them. Over another address, it replaces it as usual.
+  defineBehavior({
+    on: 'clipboard.paste',
+    guard: ({ snapshot, event }) => {
+      const selected = selectors.getSelectionText(snapshot).trim();
+      if (!selected || selectors.isSelectionCollapsed(snapshot)) return false;
+      const pasted = event.originEvent.dataTransfer.getData('text/plain').trim();
+      const isAddress = (text: string) => findLinks(text)[0]?.text === text;
+      return isAddress(pasted) && !isAddress(selected) ? { href: findLinks(pasted)[0].href } : false;
+    },
+    actions: [(_, { href }) => [raise({ type: 'annotation.add', annotation: { name: LINK_TYPE, value: { href } } })]],
+  }),
   // Backspace at the start of an indented line takes it out one level.
   defineBehavior({
     on: 'delete.backward',
@@ -309,12 +323,14 @@ function LinkButton() {
       aria-pressed={active}
       onMouseDown={(e) => e.preventDefault()}
       onClick={() => {
+        // Before reading the selection, because linking an address changes what it points into.
+        autoLink(editor, { typing: false });
         const snapshot = editor.getSnapshot();
         const link = selectors.getActiveAnnotations(snapshot).find((a) => a._type === LINK_TYPE);
         openDialog({
           kind: 'link',
           at: snapshot.context.selection,
-          href: active ? String((link as { href?: unknown } | undefined)?.href ?? '') : undefined,
+          href: link && String((link as { href?: unknown }).href ?? ''),
         });
       }}
     >
@@ -346,11 +362,16 @@ function saveLink(editor: Editor, at: EditorSelection, href: string, text: strin
     const children = [{ _type: 'span', _key: keyGenerator(), text: '', marks: [] }];
     editor.send({ type: 'insert.block', block: { _type: 'block', children }, placement: 'auto', select: 'end' });
   }
+  // Offsets into the block's text, because an address in `text` may get linked, and split up, on its own.
+  const before = editor.getSnapshot();
+  const target = selectors.getFocusTextBlock(before)?.node;
+  if (!target) return;
+  const start = cursorInBlock(target as Parameters<typeof cursorInBlock>[0], before.context.selection);
   editor.send({ type: 'insert.text', text });
-  const end = editor.getSnapshot().context.selection?.focus;
-  if (!end) return;
-  const start = { ...end, offset: end.offset - text.length };
-  editor.send({ type: 'annotation.add', annotation, at: { anchor: start, focus: end } });
+  const after = selectors.getFocusTextBlock(editor.getSnapshot())?.node;
+  if (!after || start === null) return;
+  const range = rangeInBlock(after as Parameters<typeof rangeInBlock>[0], start, start + text.length);
+  if (range) editor.send({ type: 'annotation.add', annotation, at: range });
 }
 
 /** Keys that edit the text or move the cursor. */
@@ -373,7 +394,11 @@ function Editable({ placeholder, compact }: { placeholder: string; compact: bool
       onFocus={(e) => !e.currentTarget.contains(e.relatedTarget) && setTabIndents(false)}
       // The click that focuses the editor doesn't count; a later one moves the cursor.
       onPointerDown={(e) => e.currentTarget.contains(document.activeElement) && use()}
-      onPaste={use}
+      onPaste={() => {
+        use();
+        setTimeout(() => autoLink(editor, { typing: false })); // once the pasted text is in
+      }}
+      onBlur={() => autoLink(editor, { typing: false })}
       onCut={use}
       onDrop={use}
       onKeyDownCapture={(e) => {
@@ -413,6 +438,18 @@ function Editable({ placeholder, compact }: { placeholder: string; compact: bool
 function ValueListener({ onChange }: { onChange: (value: PortableTextBlock[]) => void }) {
   const value = useEditorSelector(useEditor(), (snapshot) => snapshot.context.value);
   useEffect(() => onChange(value), [value, onChange]);
+  return null;
+}
+
+/** Links addresses as the cursor leaves them. Pasting and leaving the editor are handled in `Editable`. */
+function AutoLink() {
+  const editor = useEditor();
+  const readOnly = useEditorSelector(editor, (snapshot) => snapshot.context.readOnly);
+  const value = useEditorSelector(editor, (snapshot) => snapshot.context.value);
+  const selection = useEditorSelector(editor, (snapshot) => snapshot.context.selection);
+  useEffect(() => {
+    if (!readOnly) autoLink(editor, { typing: true });
+  }, [editor, readOnly, value, selection]);
   return null;
 }
 
@@ -612,6 +649,7 @@ export function PostEditor({
       <div inert={sending}>
         <EditorProvider key={editorKey} initialConfig={{ schemaDefinition, initialValue: initial.body }}>
           <ValueListener onChange={setBody} />
+          <AutoLink />
           <FocusOnRequest request={focusRequest} />
           <Workspace placeholder={placeholder} compact={compact} />
         </EditorProvider>
