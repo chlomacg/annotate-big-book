@@ -4,6 +4,7 @@ import { formatPage } from '@/lib/post-editor/pages';
 import { parsePage } from '@/lib/readerPages';
 import { indexReader, searchReader, type ReaderHit } from '@/lib/readerSearch';
 import { Button } from './ui/Button';
+import { Field } from './ui/Field';
 import { Input } from './ui/Input';
 import { toast } from './ui/toast';
 
@@ -100,28 +101,20 @@ function JumpToPage({ contentRef, onClose }: PanelProps) {
         jump();
       }}
     >
-      <label htmlFor="jump-page" className="font-semibold">
-        Jump to page
-      </label>
-      <Input
-        id="jump-page"
-        autoFocus
-        autoComplete="off"
-        autoCapitalize="none"
-        placeholder="e.g. 62 or xi"
-        value={value}
-        aria-invalid={!!error}
-        aria-describedby={error ? 'jump-error' : undefined}
-        onChange={(e) => {
-          setValue(e.target.value);
-          setError('');
-        }}
-      />
-      {error && (
-        <p id="jump-error" role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      <Field label="Jump to page" error={error}>
+        <Input
+          autoFocus
+          autoComplete="off"
+          autoCapitalize="none"
+          placeholder="e.g. 62 or xi"
+          value={value}
+          invalid={!!error}
+          onChange={(e) => {
+            setValue(e.target.value);
+            setError('');
+          }}
+        />
+      </Field>
       <div className="flex justify-end gap-2">
         <button type="button" onClick={onClose} className={plainButton}>
           Cancel

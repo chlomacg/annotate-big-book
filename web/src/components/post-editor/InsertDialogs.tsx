@@ -1,9 +1,9 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { LIMITS } from '@/lib/post-editor/limits';
 import { parseLink } from '@/lib/post-editor/link';
 import type { CustomQuoteRef } from '@/lib/post-editor/post';
 import { Field } from '../ui/Field';
-import { Input } from '../ui/Input';
+import { Input, Textarea } from '../ui/Input';
 import { Modal } from '../ui/Modal';
 
 const primaryButton =
@@ -24,7 +24,6 @@ export function LinkDialog({
   onRemove?: () => void;
   onClose: () => void;
 }) {
-  const id = useId();
   const [address, setAddress] = useState(href);
   const [text, setText] = useState('');
   const [error, setError] = useState<string>();
@@ -42,9 +41,8 @@ export function LinkDialog({
           else setError('Enter a web address, like example.com.');
         }}
       >
-        <Field id={`${id}-url`} label="Address" help="A web page, like example.com/article." error={error}>
+        <Field label="Address" help="A web page, like example.com/article." error={error}>
           <Input
-            id={`${id}-url`}
             type="url"
             data-autofocus
             value={address}
@@ -52,17 +50,14 @@ export function LinkDialog({
               setAddress(e.target.value);
               setError(undefined);
             }}
-            aria-invalid={!!error}
-            aria-describedby={`${id}-url-help`}
+            invalid={!!error}
           />
         </Field>
         {needsText && (
-          <Field id={`${id}-text`} label="Text (optional)" help="What readers see. Leave empty to show the address.">
+          <Field label="Text (optional)" help="What readers see. Leave empty to show the address.">
             <Input
-              id={`${id}-text`}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              aria-describedby={`${id}-text-help`}
             />
           </Field>
         )}
@@ -91,7 +86,6 @@ export function CustomQuoteDialog({
   onSave: (quote: CustomQuoteRef) => void;
   onClose: () => void;
 }) {
-  const id = useId();
   const [text, setText] = useState(initial?.text ?? '');
   const [source, setSource] = useState(initial?.source ?? '');
   const [error, setError] = useState<string>();
@@ -107,9 +101,8 @@ export function CustomQuoteDialog({
           else setError('Enter the quote.');
         }}
       >
-        <Field id={`${id}-quote`} label="Quote" help="Quotation marks are added for you." error={error}>
-          <textarea
-            id={`${id}-quote`}
+        <Field label="Quote" help="Quotation marks are added for you." error={error}>
+          <Textarea
             data-autofocus
             rows={5}
             maxLength={LIMITS.customQuoteLength}
@@ -118,18 +111,14 @@ export function CustomQuoteDialog({
               setText(e.target.value);
               setError(undefined);
             }}
-            aria-invalid={!!error}
-            aria-describedby={`${id}-quote-help`}
-            className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring aria-invalid:border-destructive md:text-sm"
+            invalid={!!error}
           />
         </Field>
-        <Field id={`${id}-source`} label="Source (optional)" help="A person, book or website.">
+        <Field label="Source (optional)" help="A person, book or website.">
           <Input
-            id={`${id}-source`}
             maxLength={LIMITS.sourceLength}
             value={source}
             onChange={(e) => setSource(e.target.value)}
-            aria-describedby={`${id}-source-help`}
           />
         </Field>
         <button type="submit" className={`self-end ${primaryButton}`}>

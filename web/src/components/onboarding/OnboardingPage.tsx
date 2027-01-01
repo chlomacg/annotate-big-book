@@ -96,13 +96,11 @@ export function OnboardingPage() {
       <form onSubmit={submit} noValidate>
         <div className="flex flex-col gap-7">
           <Field
-            id="handle"
             label="Handle"
             error={handleError}
             help={`Your public, unique identifier. ${HANDLE_MIN}–${HANDLE_MAX} letters, numbers or underscores.`}
           >
             <Input
-              id="handle"
               value={handle}
               onChange={(e) => {
                 setHandle(e.target.value);
@@ -112,8 +110,7 @@ export function OnboardingPage() {
               autoComplete="off"
               autoCapitalize="none"
               spellCheck={false}
-              aria-invalid={!!handleError}
-              aria-describedby="handle-help"
+              invalid={!!handleError}
             />
             {!handleError && parsedHandle.ok && (
               <p className="text-sm" aria-live="polite">
@@ -124,21 +121,18 @@ export function OnboardingPage() {
           </Field>
 
           <Field
-            id="display-name"
             label="Display name"
             error={errors.displayName}
             help={`Shown to other people. A pseudonym is encouraged. Up to ${DISPLAY_NAME_MAX} characters.`}
           >
             <Input
-              id="display-name"
               value={displayName}
               onChange={(e) => {
                 setDisplayName(e.target.value);
                 setErrors((current) => ({ ...current, displayName: undefined }));
               }}
               autoComplete="off"
-              aria-invalid={!!errors.displayName}
-              aria-describedby="display-name-help"
+              invalid={!!errors.displayName}
             />
           </Field>
 

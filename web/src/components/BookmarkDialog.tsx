@@ -1,5 +1,7 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { Button } from './ui/Button';
+import { Field } from './ui/Field';
+import { Textarea } from './ui/Input';
 import { Modal } from './ui/Modal';
 
 export function BookmarkDialog({
@@ -16,22 +18,12 @@ export function BookmarkDialog({
   onClose: () => void;
 }) {
   const [note, setNote] = useState(saved);
-  const id = useId();
 
   return (
     <Modal title="Your bookmark" onClose={onClose}>
-      <label htmlFor={id} className="text-sm font-medium">
-        Note (optional, only you can see it)
-      </label>
-      <textarea
-        id={id}
-        autoFocus
-        value={note}
-        maxLength={500}
-        rows={4}
-        onChange={(e) => setNote(e.target.value)}
-        className="w-full rounded-md border border-input bg-transparent p-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring"
-      />
+      <Field label="Note (optional, only you can see it)">
+        <Textarea autoFocus value={note} maxLength={500} rows={4} onChange={(e) => setNote(e.target.value)} />
+      </Field>
       <div className="flex items-center justify-between gap-3">
         <button type="button" className="cursor-pointer text-sm underline" disabled={saving} onClick={onRemove}>
           Remove bookmark

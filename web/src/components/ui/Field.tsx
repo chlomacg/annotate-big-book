@@ -1,31 +1,27 @@
-/** A labelled form control with help text and an error. The control should use `aria-describedby={`${id}-help`}`. */
+import { Description, Field as HeadlessField, Label } from '@headlessui/react';
+
+/** A labelled form control with help text and an error, all announced together by screen readers. */
 export function Field({
-  id,
   label,
   help,
   error,
   children,
 }: {
-  id: string;
   label: string;
-  help: React.ReactNode;
+  help?: React.ReactNode;
   error?: string;
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={id} className={`text-sm font-medium ${error ? 'text-destructive' : ''}`}>
-        {label}
-      </label>
+    <HeadlessField className="flex flex-col gap-2">
+      <Label className={`text-sm font-medium ${error ? 'text-destructive' : ''}`}>{label}</Label>
       {children}
-      <p id={`${id}-help`} className="text-sm text-muted-foreground">
-        {help}
-      </p>
+      {help && <Description className="text-sm text-muted-foreground">{help}</Description>}
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <Description role="alert" className="text-sm text-destructive">
           {error}
-        </p>
+        </Description>
       )}
-    </div>
+    </HeadlessField>
   );
 }

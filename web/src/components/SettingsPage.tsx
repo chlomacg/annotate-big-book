@@ -88,36 +88,30 @@ function SettingsForm({ saved }: { saved: Saved }) {
       }}
     >
       <Field
-        id="handle"
         label="Handle"
         error={errors.handle}
         help={`${HANDLE_MIN}–${HANDLE_MAX} letters, numbers or underscores. Changing it changes your profile’s address, and the old one becomes free for anyone to take.`}
       >
         <Input
-          id="handle"
           value={handle}
           onChange={(e) => setHandle(e.target.value)}
           maxLength={HANDLE_MAX}
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
-          aria-invalid={!!errors.handle}
-          aria-describedby="handle-help"
+          invalid={!!errors.handle}
         />
       </Field>
       <Field
-        id="display-name"
         label="Display name"
         error={errors.displayName}
         help={`Shown to other people. Up to ${DISPLAY_NAME_MAX} characters.`}
       >
         <Input
-          id="display-name"
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
           autoComplete="off"
-          aria-invalid={!!errors.displayName}
-          aria-describedby="display-name-help"
+          invalid={!!errors.displayName}
         />
       </Field>
       <SwitchField className="flex items-start justify-between gap-4">
