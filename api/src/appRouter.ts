@@ -362,6 +362,13 @@ export const appRouter = t.router({
 
       return withQuotes(viewer, posts as FeedItem[]);
     }),
+    /** One post, or null if it doesn't exist or can't be shown to this viewer. */
+    get: publicProcedure.input(z.string().max(200)).query(async ({ input, ctx }) => {
+      if (!z.uuidv7().safeParse(input).success) return null; // a mistyped link
+      const viewer = ctx.user?.id ?? null;
+      const posts = await visiblePosts(viewer).where('post.id', '=', input).execute();
+      return (await withQuotes(viewer, posts as FeedItem[]))[0] ?? null;
+    }),
     fetchReplies: publicProcedure.input(z.uuidv7()).query(async ({ input, ctx }) => {
       const viewer = ctx.user?.id ?? null;
       await requirePost(viewer, input);

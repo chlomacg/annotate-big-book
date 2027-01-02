@@ -6,6 +6,7 @@ import { queryClient, trpc } from './backend';
  */
 export function refreshPostLists() {
   for (const list of [
+    trpc.post.get,
     trpc.post.timeline,
     trpc.post.explore,
     trpc.post.bookmarks,

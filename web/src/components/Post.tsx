@@ -43,11 +43,11 @@ export function Post({
         </Link>
         <div className="flex items-start gap-2">
           <PostTimestamp time={postData.created_at} edited={!!postData.edited_at} />
-          {mine && <PostMenu post={postData} onEdited={onEdited} onDeleted={onDeleted} />}
+          <PostMenu post={postData} mine={mine} onEdited={onEdited} onDeleted={onDeleted} />
         </div>
       </div>
-      <div></div>
-      <div className="wrap-anywhere">
+      {/* Phones have no width to spare for an indent beside the profile picture. */}
+      <div className="col-span-2 mt-2 min-w-0 wrap-anywhere sm:col-span-1 sm:col-start-2">
         {postData.reply_to_handle && (
           <p className="mb-1 text-sm text-muted-foreground">
             Replying to{' '}
@@ -61,7 +61,6 @@ export function Post({
         </Collapsible>
       </div>
       {postData.quoted_post_id && (
-        // Phones have no width to spare for the indent beside the profile picture.
         <div className="col-span-2 min-w-0 sm:col-span-1 sm:col-start-2">
           <Collapsible>
             <QuotedPost post={postData.quoted} />

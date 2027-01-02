@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { BigBookReader } from './components/BigBookReader';
 import { FeedPage } from './components/FeedPage';
 import { ProfileRoute } from './components/ProfilePage';
+import { PostRoute } from './components/PostPage';
 import { FollowsPage } from './components/FollowsPage';
 import { SettingsPage } from './components/SettingsPage';
 import { SocialLayout } from './components/SocialLayout';
@@ -22,6 +23,7 @@ function App() {
             <Route path={FEED_PATH} element={<FeedPage />} />
             <Route path="/u/:handle" element={<ProfileRoute />} />
             <Route path="/u/:handle/follows" element={<FollowsPage />} />
+            <Route path="/post/:id" element={<PostRoute />} />
             <Route path="/settings" element={<SettingsPage />} />
           </Route>
           <Route

@@ -15,8 +15,7 @@ export function PostSkeletons({ count = 3 }: { count?: number }) {
             <div className={`h-3 w-32 ${bar}`} />
             <div className={`h-2.5 w-20 ${bar}`} />
           </div>
-          <div />
-          <div className="flex flex-col gap-2">
+          <div className="col-span-2 flex flex-col gap-2 sm:col-span-1 sm:col-start-2">
             <div className={`h-3 w-full ${bar}`} />
             <div className={`h-3 w-11/12 ${bar}`} />
             <div className={`h-3 w-2/3 ${bar}`} />
