@@ -250,9 +250,9 @@ function useCurrentChapter({ barRef, nameRef, movingRef, progressRef, screenRef 
 const iconClass = 'flex size-11 cursor-pointer items-center justify-center';
 // Centred in the chapter title's bar, which is 50px tall above its border.
 const floatingClass =
-  'cursor-pointer w-fit px-2 mt-[5px] h-10 rounded-lg bg-background border border-input hover:bg-muted font-serif';
+  'cursor-pointer px-2 mt-[5px] h-10 rounded-lg bg-background border border-input hover:bg-muted font-serif';
 
-/** On phones, a top bar naming the current chapter; on wider screens only the floating Menu button. */
+/** On phones, a top bar naming the current chapter; on wider screens only the floating buttons. */
 export function ReaderNavbar({
   menuOpen,
   toggleMenu,
@@ -317,14 +317,20 @@ export function ReaderNavbar({
           className="absolute inset-x-0 bottom-0 h-0.5 origin-left [transform:scaleX(0)] bg-muted-foreground will-change-transform md:hidden"
         />
 
-        <div className="hidden max-w-7xl mx-auto px-4 md:flex justify-end gap-2">
-          <button onClick={() => onFind('search')} className={`${floatingClass} flex items-center gap-1.5`}>
-            <Search className="size-4" /> Search
+        {/* Title.tsx keeps headings clear of these; widen its margin if they grow. */}
+        <div className="hidden max-w-7xl mx-auto px-4 md:flex gap-2">
+          <button
+            onClick={() => onFind('search')}
+            aria-label="Search"
+            title="Search"
+            className={`${floatingClass} flex w-10 items-center justify-center`}
+          >
+            <Search className="size-4" />
           </button>
           <button onClick={() => onFind('page')} className={`${floatingClass} flex items-center gap-1.5`}>
             <Hash className="size-4" /> Jump to page
           </button>
-          <button id="menu" onClick={toggleMenu} className={floatingClass}>
+          <button id="menu" onClick={toggleMenu} className={`${floatingClass} ml-auto`}>
             Menu
           </button>
         </div>

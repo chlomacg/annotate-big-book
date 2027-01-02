@@ -10,6 +10,7 @@ import {
   useEditorSelector,
   keyGenerator,
   type BlockObjectRenderProps,
+  type TextBlockRenderProps,
   type Editor,
   type EditorSelection,
   type PortableTextBlock,
@@ -18,13 +19,14 @@ import { defineBehavior, execute, forward, raise } from '@portabletext/editor/be
 import { BehaviorPlugin, NodePlugin } from '@portabletext/editor/plugins';
 import * as selectors from '@portabletext/editor/selectors';
 import { createContext, useContext, useEffect, useId, useState } from 'react';
-import { Heading, Bold, IndentDecrease, IndentIncrease, Italic, Link, Quote } from 'lucide-react';
+import { Heading, Bold, IndentDecrease, IndentIncrease, Italic, Link, Quote, Underline } from 'lucide-react';
 import { closeThen } from '@/lib/closeThen';
 import { indentStyle } from '@/lib/post-editor/indent';
 import { trimPortableTextBlocks } from '@/lib/utils';
 import { autoLink, cursorInBlock, rangeInBlock } from '@/lib/post-editor/autoLink';
 import { findLinks } from '@/lib/post-editor/link';
 import { LIMITS } from '@/lib/post-editor/limits';
+import { LIST_NAMES, LIST_TAB, listNumber, listStartedBy, listStyleType } from '@/lib/post-editor/list';
 import {
   CUSTOM_QUOTE_TYPE,
   LINK_TYPE,
@@ -47,7 +49,9 @@ const POST_DRAFT_KEY = 'quote-post-draft';
 const schemaDefinition = defineSchema({
   block: { fields: [{ name: 'indent', type: 'number' }] },
   styles: [{ name: 'normal' }, { name: 'h2' }],
-  decorators: [{ name: 'strong' }, { name: 'em' }],
+  lists: LIST_NAMES.map((name) => ({ name })),
+  // The editor's own Ctrl/Cmd+B, I and U go by these names.
+  decorators: [{ name: 'strong' }, { name: 'em' }, { name: 'underline' }],
   annotations: [{ name: LINK_TYPE, fields: [{ name: 'href', type: 'string' }] }],
   blockObjects: [
     {
@@ -151,12 +155,30 @@ function QuoteBlock({ attributes, children, node, path, selected }: BlockObjectR
   );
 }
 
+/** One item of a list. The editor keeps items side by side, so each is a list of its own that's told its number. */
+function ListItem({ attributes, children, node }: TextBlockRenderProps) {
+  const number = useEditorSelector(useEditor(), (snapshot) => listNumber(snapshot.context.value, node._key));
+  return (
+    <ol
+      {...attributes}
+      className={`mb-2 ${node.style === 'h2' ? 'text-2xl font-bold' : ''}`}
+      style={{ listStyleType: listStyleType(node.listItem), paddingLeft: `${(node.level ?? 1) * LIST_TAB}rem` }}
+    >
+      <li value={number} className="pl-3">
+        {children}
+      </li>
+    </ol>
+  );
+}
+
 // Kept at module scope so NodePlugin doesn't re-register on every render.
 const nodes = [
   defineTextBlock({
     type: 'block',
-    render: ({ attributes, children, node }) =>
-      node.style === 'h2' ? (
+    render: (props) => {
+      const { attributes, children, node } = props;
+      if (node.listItem) return <ListItem {...props} />;
+      return node.style === 'h2' ? (
         <h2 {...attributes} className="mt-4 mb-2 text-2xl font-bold" style={indentStyle(node)}>
           {children}
         </h2>
@@ -164,10 +186,12 @@ const nodes = [
         <p {...attributes} className="mb-3" style={indentStyle(node)}>
           {children}
         </p>
-      ),
+      );
+    },
   }),
   defineDecorator({ type: 'strong', render: ({ children }) => <strong>{children}</strong> }),
   defineDecorator({ type: 'em', render: ({ children }) => <em>{children}</em> }),
+  defineDecorator({ type: 'underline', render: ({ children }) => <u>{children}</u> }),
   defineAnnotation({
     type: LINK_TYPE,
     render: ({ annotation, children }) => (
@@ -193,6 +217,54 @@ const behaviors = [
     },
     actions: [(_, { href }) => [raise({ type: 'annotation.add', annotation: { name: LINK_TYPE, value: { href } } })]],
   }),
+  // Two dashes typed in a row become an em dash, except in a web address. Undo brings them back.
+  defineBehavior({
+    on: 'insert.text',
+    guard: ({ snapshot, event }) => {
+      if (event.text !== '-' || !selectors.isSelectionCollapsed(snapshot)) return false;
+      const before = selectors.getBlockTextBefore(snapshot);
+      if (!before.endsWith('-')) return false;
+      const word = before.match(/\S*$/)![0];
+      return !findLinks(word).some(({ end }) => end === word.length);
+    },
+    actions: [
+      ({ event }) => [forward(event)],
+      ({ snapshot }) => {
+        const block = selectors.getFocusTextBlock(snapshot)?.node as Parameters<typeof cursorInBlock>[0] | undefined;
+        const end = block ? cursorInBlock(block, snapshot.context.selection) : null;
+        const dashes = block && end !== null && rangeInBlock(block, end - 2, end);
+        if (!dashes) return [];
+        // Added before the dashes go, so it takes on their formatting.
+        return [raise({ type: 'insert.text', text: '—' }), raise({ type: 'delete', at: dashes })];
+      },
+    ],
+  }),
+  // "1. ", "a) ", "i. " and the like at the start of a line begin a list. Undo brings the typed text back.
+  defineBehavior({
+    on: 'insert.text',
+    guard: ({ snapshot, event }) => {
+      if (event.text !== ' ' || !selectors.isSelectionCollapsed(snapshot)) return false;
+      if (selectors.getFocusTextBlock(snapshot)?.node.style !== 'normal') return false;
+      const listItem = listStartedBy(selectors.getBlockTextBefore(snapshot));
+      return listItem ? { listItem } : false;
+    },
+    actions: [
+      ({ event }) => [forward(event)],
+      ({ snapshot }, { listItem }) => {
+        const block = selectors.getFocusTextBlock(snapshot);
+        if (!block) return [];
+        const node = block.node as Parameters<typeof cursorInBlock>[0];
+        const end = cursorInBlock(node, snapshot.context.selection);
+        const marker = end !== null && rangeInBlock(node, 0, end);
+        if (!marker) return [];
+        return [
+          raise({ type: 'delete', at: marker }),
+          raise({ type: 'block.unset', at: block.path, props: ['indent'] }),
+          raise({ type: 'block.set', at: block.path, props: { listItem, level: block.node.level ?? 1 } }),
+        ];
+      },
+    ],
+  }),
   // Backspace at the start of an indented line takes it out one level.
   defineBehavior({
     on: 'delete.backward',
@@ -217,6 +289,7 @@ const behaviors = [
     guard: ({ snapshot }) => {
       const block = selectors.getFocusTextBlock(snapshot);
       if (!block || !selectors.isSelectionCollapsed(snapshot)) return false;
+      if (block.node.listItem) return false; // it leaves the list first
       const { value } = snapshot.context;
       const empty = block.node.children.length === 1 && block.node.children[0].text === '';
       return empty && value.length > 1 && value[0]._key === block.node._key ? { path: block.path } : false;
@@ -241,7 +314,7 @@ const behaviors = [
 ];
 
 const buttonClass =
-  'rounded-md px-2 sm:px-3 py-1.5 text-sm hover:bg-muted aria-pressed:bg-primary aria-pressed:text-primary-foreground';
+  'rounded-md px-1.5 sm:px-3 py-1.5 text-sm hover:bg-muted aria-pressed:bg-primary aria-pressed:text-primary-foreground';
 
 function ToggleButton({
   kind,
@@ -269,6 +342,9 @@ function ToggleButton({
       aria-pressed={active}
       onMouseDown={(e) => e.preventDefault()}
       onClick={() => {
+        // A heading can't be in a list.
+        const listItem = kind === 'style' && selectors.getActiveListItem(editor.getSnapshot());
+        if (listItem) editor.send({ type: 'list item.remove', listItem });
         editor.send(
           kind === 'style' ? { type: 'style.toggle', style: name } : { type: 'decorator.toggle', decorator: name },
         );
@@ -280,9 +356,15 @@ function ToggleButton({
   );
 }
 
-/** Moves every selected text block one level in (+1) or out (-1). */
+/** Moves every selected text block one level in (+1) or out (-1). List items stay in a list. */
 function changeIndent(editor: Editor, delta: 1 | -1) {
   for (const { node, path } of selectors.getSelectedTextBlocks(editor.getSnapshot())) {
+    if (node.listItem) {
+      const level = node.level ?? 1;
+      const next = Math.max(1, Math.min(LIMITS.listLevel, level + delta));
+      if (next !== level) editor.send({ type: 'block.set', at: path, props: { level: next } });
+      continue;
+    }
     const level = Number((node as { indent?: number }).indent ?? 0);
     const next = Math.max(0, Math.min(LIMITS.indent, level + delta));
     if (next === level) continue;
@@ -410,7 +492,9 @@ function Editable({ placeholder, compact }: { placeholder: string; compact: bool
           setTabIndents(false);
           target.blur();
         } else if (e.key === 'Tab') {
-          if (!tabIndents || e.ctrlKey || e.altKey || e.metaKey) return;
+          if (e.ctrlKey || e.altKey || e.metaKey) return;
+          // The editor itself would catch Tab in a list.
+          if (!tabIndents) return e.stopPropagation();
           e.preventDefault();
           e.stopPropagation();
           changeIndent(editor, e.shiftKey ? -1 : 1);
@@ -495,6 +579,9 @@ function Workspace({ placeholder, compact }: { placeholder: string; compact: boo
           <ToggleButton kind="decorator" name="em" label="Italic">
             <Italic className="size-5" />
           </ToggleButton>
+          <ToggleButton kind="decorator" name="underline" label="Underline">
+            <Underline className="size-5" />
+          </ToggleButton>
           <IndentButton delta={-1} label="Decrease indent">
             <IndentDecrease className="size-5" />
           </IndentButton>
@@ -551,7 +638,8 @@ function Workspace({ placeholder, compact }: { placeholder: string; compact: boo
             target.href === undefined
               ? undefined
               : () => {
-                  if (target.at) editor.send({ type: 'annotation.remove', annotation: { name: LINK_TYPE }, at: target.at });
+                  if (target.at)
+                    editor.send({ type: 'annotation.remove', annotation: { name: LINK_TYPE }, at: target.at });
                   finish();
                 }
           }
@@ -585,9 +673,19 @@ function removeDraft(key: string) {
   }
 }
 
+/** A body as text, to tell whether it was changed. The order of an object's fields doesn't count. */
+const fingerprint = (body: PortableTextBlock[]) =>
+  JSON.stringify(toSubmission(body).body, (_, value) =>
+    value && typeof value === 'object' && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
+      : value,
+  );
+
 /** `sendPost` resolves to true once the post is saved. Until then the text stays put. */
 export function PostEditor({
   sendPost,
+  original,
+  onDiscard,
   draftKey = POST_DRAFT_KEY,
   submitLabel = 'Post',
   placeholder = 'Write your post…',
@@ -595,6 +693,10 @@ export function PostEditor({
   focusRequest = 0,
 }: {
   sendPost: (post: PortableTextBlock[]) => Promise<boolean>;
+  /** The post being edited, which the editor starts from unless there's a draft of changes to it. */
+  original?: PortableTextBlock[];
+  /** Offers a button that throws the draft away, then calls this. */
+  onDiscard?: () => void;
   draftKey?: string;
   submitLabel?: string;
   placeholder?: string;
@@ -602,20 +704,25 @@ export function PostEditor({
   /** Raise this number to focus the editor. */
   focusRequest?: number;
 }) {
-  const [initial, setInitial] = useState(() => loadDraft(draftKey));
+  const [initial, setInitial] = useState(() => {
+    const draft = loadDraft(draftKey);
+    return draft.body || !original ? draft : { title: '', body: toSubmission(original).body };
+  });
+  const [unchanged] = useState(() => original && fingerprint(original));
   const [body, setBody] = useState(initial.body);
   const [editorKey, setEditorKey] = useState(0);
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
-    // Nothing written means no draft.
+    // Nothing written, or nothing changed, means no draft.
     if (trimPortableTextBlocks(body ?? []).length === 0) return removeDraft(draftKey);
+    if (unchanged && fingerprint(body!) === unchanged) return removeDraft(draftKey);
     try {
       localStorage.setItem(draftKey, JSON.stringify({ body }));
     } catch {
       toast.error('Your draft isn’t being saved: this browser is blocking or out of storage. Post before leaving.');
     }
-  }, [body, draftKey]);
+  }, [body, draftKey, unchanged]);
 
   const post = toSubmission(body ?? []);
   const quoteCount = post.body.filter((block) => block._type === QUOTE_TYPE).length;
@@ -660,6 +767,19 @@ export function PostEditor({
         >
           {sending ? 'Sending…' : submitLabel}
         </button>
+        {onDiscard && (
+          <button
+            type="button"
+            className="cursor-pointer px-2 text-sm underline disabled:opacity-50"
+            disabled={sending}
+            onClick={() => {
+              removeDraft(draftKey);
+              onDiscard();
+            }}
+          >
+            Discard changes
+          </button>
+        )}
       </div>
     </div>
   );

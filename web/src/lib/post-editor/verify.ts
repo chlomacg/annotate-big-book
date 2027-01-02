@@ -8,13 +8,23 @@
 import type { Book } from './bookModel';
 import { LIMITS } from './limits';
 import { parseLink } from './link';
+import { LIST_NAMES } from './list';
 import { CUSTOM_QUOTE_TYPE, LINK_TYPE, QUOTE_TYPE } from './post';
 import { condense, normalizeRanges, parseRanges, serializeRanges } from './quote';
 
 export type VerifiedSpan = { _type: 'span'; _key: string; text: string; marks: string[] };
 export type VerifiedLink = { _type: typeof LINK_TYPE; _key: string; href: string };
 export type VerifiedBlock =
-  | { _type: 'block'; _key: string; style: string; indent?: number; markDefs: VerifiedLink[]; children: VerifiedSpan[] }
+  | {
+      _type: 'block';
+      _key: string;
+      style: string;
+      indent?: number;
+      listItem?: string;
+      level?: number;
+      markDefs: VerifiedLink[];
+      children: VerifiedSpan[];
+    }
   | { _type: typeof CUSTOM_QUOTE_TYPE; _key: string; text: string; source?: string }
   | {
       _type: typeof QUOTE_TYPE;
@@ -31,7 +41,7 @@ export type VerifiedPost = { title: string; body: VerifiedBlock[] };
 export type Result = { ok: true; post: VerifiedPost } | { ok: false; error: string };
 
 const STYLES = ['normal', 'h2'];
-const MARKS = ['strong', 'em'];
+const MARKS = ['strong', 'em', 'underline'];
 
 class Invalid extends Error {}
 function check(condition: unknown, message: string): asserts condition {
@@ -130,9 +140,16 @@ export function verifyPost(books: Book[], input: unknown): Result {
       }
 
       check(_type === 'block', 'The post contains something that isn’t allowed, such as an image or embed.');
-      const { style, children, markDefs = [], listItem } = block;
+      const { style, children, markDefs = [], listItem, level = 1 } = block;
       check(typeof style === 'string' && STYLES.includes(style), 'The post uses a text style that isn’t allowed.');
-      check(listItem === undefined, 'Lists aren’t supported in posts yet.');
+      check(
+        listItem === undefined || (typeof listItem === 'string' && LIST_NAMES.includes(listItem)),
+        'The post uses a kind of list that isn’t allowed.',
+      );
+      check(
+        typeof level === 'number' && Number.isInteger(level) && level >= 1 && level <= LIMITS.listLevel,
+        `Lists can be at most ${LIMITS.listLevel} levels deep.`,
+      );
       const { indent } = block;
       check(
         indent === undefined ||
@@ -156,6 +173,7 @@ export function verifyPost(books: Book[], input: unknown): Result {
         _key,
         style,
         ...(indent ? { indent: indent as number } : {}),
+        ...(listItem ? { listItem, level } : {}),
         markDefs: links,
         children: children.map((span): VerifiedSpan => {
           check(isObject(span) && span._type === 'span' && isKey(span._key), 'Part of the text is malformed.');
@@ -167,7 +185,7 @@ export function verifyPost(books: Book[], input: unknown): Result {
               marks.length <= MARKS.length + 1 && // a span can be in one link
               marks.every((m) => MARKS.includes(m) || linkKeys.has(m)) &&
               marks.filter((m) => linkKeys.has(m)).length <= 1,
-            'Only bold, italic and links are allowed.',
+            'Only bold, italic, underline and links are allowed.',
           );
           return { _type: 'span', _key: span._key, text, marks: [...marks] as string[] };
         }),

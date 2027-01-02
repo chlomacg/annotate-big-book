@@ -16,6 +16,7 @@ Run this before starting the new API code (back up first):
 `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/003_follows.sql`
 `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/004_privacy_bookmarks_quotes.sql`
 `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/005_follow_requests.sql`
+`psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/006_edit_delete_posts.sql`
 
 ## Tests
 Needs a throwaway Postgres 18 database with "test" in its name. **It is wiped on every run.**

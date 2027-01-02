@@ -48,6 +48,7 @@ const ONBOARDING_REQUIRED = 'Finish setting up your profile before doing that.';
 const SIGN_IN_REQUIRED = 'You’re not signed in, or your session has ended. Sign in and try again.';
 const ALREADY_ONBOARDED = 'Your profile is already set up.';
 const NO_SUCH_POST = 'That post doesn’t exist or is no longer visible.';
+const NOT_YOUR_POST = 'That post doesn’t exist, or isn’t yours to change.';
 
 // Signed-out visitors and onboarded users. Signed-in users who haven't finished onboarding are refused.
 export const publicProcedure = t.procedure.use(async function isNotMidOnboarding(opts) {
@@ -115,18 +116,21 @@ const openTo = (viewer: string | null, alias: 'user' | 'parent_author' | 'actor'
   )`;
 };
 
-/** Posts with their author's public identity. Authors who haven't onboarded are left out. */
+/** Posts with their author's public identity. Deleted posts, and authors who haven't onboarded, are left out. */
 const visiblePosts = (viewer: string | null) =>
   db
     .selectFrom('post')
     .innerJoin('user', 'user.id', 'post.author_id')
-    .leftJoin('post as parent', 'parent.id', 'post.parent_id')
+    .leftJoin('post as parent', (join) =>
+      join.onRef('parent.id', '=', 'post.parent_id').on('parent.deleted_at', 'is', null),
+    )
     .leftJoin('user as parent_author', (join) =>
       join
         .onRef('parent_author.id', '=', 'parent.author_id')
         .on('parent_author.onboarded', '=', true)
         .on(openTo(viewer, 'parent_author')),
     )
+    .where('post.deleted_at', 'is', null)
     .where('user.onboarded', '=', true)
     .where(openTo(viewer, 'user'))
     .select([
@@ -135,6 +139,7 @@ const visiblePosts = (viewer: string | null) =>
       'post.parent_id',
       'post.quoted_post_id',
       'post.created_at',
+      'post.edited_at',
       'post.content',
       'user.username as author_handle',
       'user.name as author_display_name',
@@ -297,15 +302,12 @@ const hotness = sql<number>`(
   )
   + 3 * (
     SELECT count(DISTINCT c.author_id) FROM post c JOIN "user" u ON u.id = c.author_id AND u.onboarded AND NOT u.private
-    WHERE c.parent_id = post.id AND c.author_id <> post.author_id
+    WHERE c.parent_id = post.id AND c.author_id <> post.author_id AND c.deleted_at IS NULL
   )
 ) / power(greatest(extract(epoch FROM now() - post.created_at), 0) / 3600 + 2, 1.5)`;
 
-async function createPost(
-  author: { id: string; name: string; username: string },
-  input: unknown[],
-  links: { parent_id?: string; quoted_post_id?: string } = {},
-) {
+/** The post's body as it should be stored. Throws if it isn't allowed. */
+function checkBody(input: unknown[]) {
   // Store the rebuilt copy, never the client's: quote text comes from our own books.
   const checked = verifyPost(books, { title: '', body: input });
   if (!checked.ok) throw new TRPCError({ code: 'BAD_REQUEST', message: checked.error });
@@ -313,7 +315,15 @@ async function createPost(
   if (!body.some((b) => b._type !== 'block' || b.children.some((span) => span.text.trim()))) {
     throw new TRPCError({ code: 'BAD_REQUEST', message: 'Your post is empty. Write something or add a quote first.' });
   }
+  return body;
+}
 
+async function createPost(
+  author: { id: string; name: string; username: string },
+  input: unknown[],
+  links: { parent_id?: string; quoted_post_id?: string } = {},
+) {
+  const body = checkBody(input);
   const stored = await db
     .insertInto('post')
     .values({
@@ -470,6 +480,41 @@ export const appRouter = t.router({
         await requirePost(ctx.user.id, input.parentId);
         return createPost(ctx.user, input.body, { parent_id: input.parentId });
       }),
+    /** Replaces the body of the signed-in person's own post. Saving it unchanged doesn't mark it as edited. */
+    edit: authedProcedure
+      .input(z.object({ postId: z.uuidv7(), body: portableTextValidator }))
+      .mutation(async ({ input, ctx }) => {
+        const content = json(checkBody(input.body));
+        const edited = await db
+          .updateTable('post')
+          .set({
+            content,
+            edited_at: sql<Date | null>`CASE WHEN content = ${content} THEN edited_at ELSE now() END`,
+          })
+          .where('id', '=', input.postId)
+          .where('author_id', '=', ctx.user.id)
+          .where('deleted_at', 'is', null)
+          .returning(['content', 'edited_at'])
+          .executeTakeFirst();
+        if (!edited) throw new TRPCError({ code: 'NOT_FOUND', message: NOT_YOUR_POST });
+        return edited as { content: PortableTextBlock[]; edited_at: Date | null };
+      }),
+    /** Erases the signed-in person's own post. Replies to it and posts quoting it stay. */
+    delete: authedProcedure.input(z.uuidv7()).mutation(async ({ input: postId, ctx }) => {
+      await db.transaction().execute(async (trx) => {
+        const { numUpdatedRows } = await trx
+          .updateTable('post')
+          .set({ content: json([]), deleted_at: new Date() })
+          .where('id', '=', postId)
+          .where('author_id', '=', ctx.user.id)
+          .where('deleted_at', 'is', null)
+          .executeTakeFirstOrThrow();
+        if (numUpdatedRows === 0n) throw new TRPCError({ code: 'NOT_FOUND', message: NOT_YOUR_POST });
+        await trx.deleteFrom('like').where('post_id', '=', postId).execute();
+        await trx.deleteFrom('repost').where('post_id', '=', postId).execute();
+        await trx.deleteFrom('bookmark').where('post_id', '=', postId).execute();
+      });
+    }),
     setLikeOnPost: authedProcedure
       .input(
         z.object({

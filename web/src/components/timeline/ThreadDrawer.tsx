@@ -5,6 +5,7 @@ import { ArrowLeft, ChevronDown, X } from 'lucide-react';
 import { authClient, queryClient, trpc } from '@/lib/backend';
 import { trimPortableTextBlocks } from '@/lib/utils';
 import { Post, type PostData } from '../Post';
+import type { PostChange } from '../PostMenu';
 import { InteractionButtons } from '../PostInteractionButtons';
 import { PostEditor } from '../post-editor/PostEditor';
 import { PostSkeletons } from '../PostSkeleton';
@@ -35,6 +36,26 @@ export function ThreadDrawer({
   // Going back shows the earlier post with its editor minimized.
   const open = (next: PostData, replying: boolean) =>
     setTrail([...trail.map((step) => ({ ...step, replying: false })), { post: next, replying }]);
+
+  /** Shows an edit to the open post, and wherever an earlier post in the trail quotes it. */
+  const applyEdit = (change: PostChange) => {
+    const { id } = current.post;
+    const update = (post: PostData): PostData => ({
+      ...post,
+      ...(post.id === id ? change : {}),
+      quoted: post.quoted?.id === id ? { ...post.quoted, ...change } : post.quoted,
+    });
+    setTrail((trail) => trail.map((step) => ({ ...step, post: update(step.post) })));
+  };
+  /** Goes back to the post before the deleted one, or closes the drawer. */
+  const leaveDeleted = () => {
+    const { id } = current.post;
+    const rest = trail
+      .filter(({ post }) => post.id !== id)
+      .map((step) => (step.post.quoted?.id === id ? { ...step, post: { ...step.post, quoted: null } } : step));
+    if (rest.length) setTrail(rest);
+    else onClose();
+  };
 
   // The sign-in box can't appear above an open drawer, so close it first. Drafts are kept.
   const closeAndPromptLogin = () => {
@@ -67,6 +88,8 @@ export function ThreadDrawer({
           signedIn={signedIn}
           promptLogin={closeAndPromptLogin}
           openReply={(reply) => open(reply, true)}
+          onEdited={applyEdit}
+          onDeleted={leaveDeleted}
         />
       </OpenThread>
     </Drawer>
@@ -79,12 +102,16 @@ function Thread({
   signedIn,
   promptLogin,
   openReply,
+  onEdited,
+  onDeleted,
 }: {
   post: PostData;
   replying: boolean;
   signedIn: boolean;
   promptLogin: () => void;
   openReply: (reply: PostData) => void;
+  onEdited: (change: PostChange) => void;
+  onDeleted: () => void;
 }) {
   const [error, setError] = useState('');
   const replies = useQuery(trpc.post.fetchReplies.queryOptions(post.id, { meta: { inline: true } }));
@@ -124,7 +151,7 @@ function Thread({
     <>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
         <div className="flex flex-col gap-6 py-4">
-          <Post postData={post} />
+          <Post postData={post} onEdited={onEdited} onDeleted={onDeleted} />
           <InteractionButtons post={post} promptLogin={promptLogin} onReply={compose} />
         </div>
 

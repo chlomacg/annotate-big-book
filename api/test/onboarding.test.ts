@@ -104,6 +104,8 @@ describe('access before onboarding', () => {
       () => caller.post.explore(10),
       () => caller.post.send(paragraph),
       () => caller.post.reply({ parentId: id, body: paragraph }),
+      () => caller.post.edit({ postId: id, body: paragraph }),
+      () => caller.post.delete(id),
       () => caller.post.fetchReplies(id),
       () => caller.post.interactions.getStats(id),
       () => caller.post.interactions.byUser(id),
@@ -480,6 +482,51 @@ describe('following, timeline and profiles', () => {
     const following = await ann.caller.user.connections({ userId: bob.id, kind: 'following', limit: 10 });
     expect(following.items).toMatchObject([{ handle: 'ann', followedByMe: false }]);
     expect(JSON.stringify(following)).not.toContain('@example.com');
+  });
+
+  it('lets only the author edit a post, and marks it edited once it changes', async () => {
+    const [ann, bob] = [await member('ann'), await member('bob')];
+    const postId = await ann.caller.post.send(paragraph);
+    const body = [{ ...paragraph[0], children: [{ _type: 'span', _key: 'b', text: 'changed' }] }];
+
+    await expect(bob.caller.post.edit({ postId, body })).rejects.toThrow('isn’t yours');
+    await expect(ann.caller.post.edit({ postId, body: [] })).rejects.toThrow('empty');
+    await ann.caller.post.edit({ postId, body: paragraph });
+    expect(await bob.caller.post.explore(10)).toMatchObject([{ id: postId, edited_at: null }]);
+
+    await ann.caller.post.edit({ postId, body });
+    const [post] = await bob.caller.post.explore(10);
+    expect(post).toMatchObject({ edited_at: expect.any(Date), content: [{ children: [{ text: 'changed' }] }] });
+  });
+
+  it('lets only the author delete a post, and keeps other people’s replies and quotes', async () => {
+    const [ann, bob] = [await member('ann'), await member('bob')];
+    const postId = await ann.caller.post.send(paragraph);
+    const reply = await bob.caller.post.reply({ parentId: postId, body: paragraph });
+    const quote = await bob.caller.post.quote({ postId, body: paragraph });
+    await bob.caller.post.setLikeOnPost({ postId, likeState: true });
+    await bob.caller.post.setRepost({ postId, repostState: true });
+    await bob.caller.post.setBookmark({ postId, bookmarked: true });
+
+    await expect(bob.caller.post.delete(postId)).rejects.toThrow('isn’t yours');
+    await ann.caller.post.delete(postId);
+
+    expect(await bob.caller.post.explore(10)).toMatchObject([{ id: quote, quoted: null }]);
+    expect(await ann.caller.user.posts({ userId: ann.id, limit: 10 })).toEqual([]);
+    expect(await bob.caller.user.replies({ userId: bob.id, limit: 10 })).toMatchObject([
+      { id: reply, reply_to_handle: null },
+    ]);
+    expect((await bob.caller.post.bookmarks({ limit: 10 })).items).toEqual([]);
+    await expect(bob.caller.post.fetchReplies(postId)).rejects.toThrow('doesn’t exist');
+    await expect(ann.caller.post.edit({ postId, body: paragraph })).rejects.toThrow('isn’t yours');
+    await expect(ann.caller.post.delete(postId)).rejects.toThrow('isn’t yours');
+    const row = await db.selectFrom('post').select('content').where('id', '=', postId).executeTakeFirstOrThrow();
+    expect(row.content).toEqual([]);
+    expect(await db.selectFrom('like').selectAll().execute()).toEqual([]);
+    expect(await db.selectFrom('repost').selectAll().execute()).toEqual([]);
+
+    await bob.caller.post.delete(reply);
+    expect(await bob.caller.user.replies({ userId: bob.id, limit: 10 })).toEqual([]);
   });
 
   it('changes the handle and display name, and refuses a taken handle', async () => {

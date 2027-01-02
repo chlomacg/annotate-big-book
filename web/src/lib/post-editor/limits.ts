@@ -11,4 +11,5 @@ export const LIMITS = {
   sourceLength: 200,
   linkLength: 2_000,
   indent: 5, // deepest indent level of a text block
+  listLevel: 10, // deepest list inside a list; the editor's own maximum
 };

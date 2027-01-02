@@ -70,6 +70,9 @@ export const post = pgTable(
     parentId: uuid('parent_id'),
     // Set on posts that quote another post.
     quotedPostId: uuid('quoted_post_id'),
+    editedAt: timestamp('edited_at', { withTimezone: true, mode: 'date' }),
+    // A deleted post keeps an emptied row, so other people's replies and quote posts stay intact.
+    deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'date' }),
   },
   (table) => [
     foreignKey({
