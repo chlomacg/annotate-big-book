@@ -73,6 +73,8 @@ type Bar = {
   movingRef: React.RefObject<HTMLDivElement | null>;
   /** The line along the bottom showing how much of the chapter is read. */
   progressRef: React.RefObject<HTMLDivElement | null>;
+  /** As tall as the screen without the browser's toolbar, whether or not the toolbar is showing. */
+  screenRef: React.RefObject<HTMLDivElement | null>;
 };
 
 /**
@@ -85,7 +87,7 @@ type Bar = {
  * This runs on every frame of a scroll, and the book is long. To stay smooth it reads all positions
  * before changing any style, moves things only with transforms, and re-renders only for a new name.
  */
-function useCurrentChapter({ barRef, nameRef, movingRef, progressRef }: Bar) {
+function useCurrentChapter({ barRef, nameRef, movingRef, progressRef, screenRef }: Bar) {
   const [current, setCurrent] = useState<Name | null>(null);
 
   useEffect(() => {
@@ -130,7 +132,8 @@ function useCurrentChapter({ barRef, nameRef, movingRef, progressRef }: Bar) {
       const name = nameRef.current;
       const moving = movingRef.current;
       const line = progressRef.current;
-      if (!bar || !name || !moving || !line) return;
+      const screen = screenRef.current;
+      if (!bar || !name || !moving || !line || !screen) return;
 
       const barBottom = bar.getBoundingClientRect().bottom;
       const slot = name.parentElement!.getBoundingClientRect();
@@ -162,7 +165,8 @@ function useCurrentChapter({ barRef, nameRef, movingRef, progressRef }: Bar) {
       let progress = 0;
       if (chapter) {
         const rect = chapter.element.getBoundingClientRect();
-        const scrollable = rect.height - (window.innerHeight - barBottom);
+        // Not the window's height: that changes as the toolbar slides, and the line would jump with it.
+        const scrollable = rect.height - (screen.offsetHeight - barBottom);
         progress = scrollable > 0 ? clamp((barBottom - rect.top) / scrollable) : 1;
       }
 
@@ -219,9 +223,9 @@ function useCurrentChapter({ barRef, nameRef, movingRef, progressRef }: Bar) {
       names.clear();
       schedule();
     };
-    // Safari also reports a resize as its toolbar slides mid-scroll; names don't change then.
+    // Safari also reports a resize as its toolbar slides mid-scroll; nothing here depends on that.
     const onResize = () => {
-      if (window.innerWidth === width) return schedule();
+      if (window.innerWidth === width) return;
       width = window.innerWidth;
       relayout();
     };
@@ -238,7 +242,7 @@ function useCurrentChapter({ barRef, nameRef, movingRef, progressRef }: Bar) {
       if (frame !== null) cancelAnimationFrame(frame);
       rest();
     };
-  }, [barRef, nameRef, movingRef, progressRef]);
+  }, [barRef, nameRef, movingRef, progressRef, screenRef]);
 
   return current;
 }
@@ -262,7 +266,8 @@ export function ReaderNavbar({
   const nameRef = useRef<HTMLSpanElement>(null);
   const movingRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
-  const name = useCurrentChapter({ barRef, nameRef, movingRef, progressRef });
+  const screenRef = useRef<HTMLDivElement>(null);
+  const name = useCurrentChapter({ barRef, nameRef, movingRef, progressRef, screenRef });
 
   return (
     <>
@@ -330,6 +335,7 @@ export function ReaderNavbar({
         aria-hidden
         className="pointer-events-none fixed top-0 left-0 z-20 hidden whitespace-pre will-change-transform text-center uppercase md:!hidden"
       />
+      <div ref={screenRef} aria-hidden className="pointer-events-none invisible fixed top-0 left-0 h-lvh md:hidden" />
     </>
   );
 }
