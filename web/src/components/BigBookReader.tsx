@@ -35,6 +35,17 @@ export function BigBookReader() {
 
   useEffect(() => keepSpotOnResize(contentRef.current!), []);
 
+  // With `viewport-fit=cover`, Safari restyles the entire page at every step of its toolbar sliding in or
+  // out. The whole book is on this page, so scrolling would stutter whenever it changes direction.
+  useEffect(() => {
+    const viewport = document.querySelector<HTMLMetaElement>('meta[name=viewport]')!;
+    const { content } = viewport;
+    viewport.content = content.replace(/,\s*viewport-fit=cover/, '');
+    return () => {
+      viewport.content = content;
+    };
+  }, []);
+
   const [finder, setFinder] = useState<Finder | null>(null);
   const closeFinder = useCallback(() => setFinder(null), []);
 
