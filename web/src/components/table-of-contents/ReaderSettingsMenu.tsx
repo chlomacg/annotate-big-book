@@ -22,7 +22,7 @@ export function ReaderSettingsMenu({
 
   return (
     <div
-      className={`${menuOpen ? 'grid-rows-[1fr] border-b-border mb-4' : 'invisible grid-rows-[0fr] border-b-transparent mb-0'} grid border-b-2 transition-all duration-500 ease-in-out mt-6 mx-8`}
+      className={`${menuOpen ? 'grid-rows-[1fr] border-b-border mb-4' : 'invisible grid-rows-[0fr] border-b-transparent mb-0'} grid border-b-2 transition-[grid-template-rows,margin-bottom,border-color,visibility] duration-500 ease-in-out mt-6 mx-8`}
     >
       <div className="overflow-hidden flex flex-col">
         <p role="status" className="text-right text-xs text-muted-foreground">
