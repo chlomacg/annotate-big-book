@@ -209,8 +209,9 @@ function useCurrentChapter({ barRef, nameRef, movingRef }: Bar) {
 }
 
 const iconClass = 'flex size-11 cursor-pointer items-center justify-center';
+// Centred in the chapter title's bar, which is 50px tall above its border.
 const floatingClass =
-  'cursor-pointer w-fit px-2 mt-4 h-10 rounded-lg bg-background border border-input hover:bg-muted font-serif';
+  'cursor-pointer w-fit px-2 mt-[5px] h-10 rounded-lg bg-background border border-input hover:bg-muted font-serif';
 
 /** On phones, a top bar naming the current chapter; on wider screens only the floating Menu button. */
 export function ReaderNavbar({
