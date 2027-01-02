@@ -6,7 +6,7 @@ export function TombstoneDoggerel({ index }: { index: number }) {
   const globalIndex = toGlobalIndex(chapterId, index);
 
   return (
-    <div data-global-index={globalIndex} className="w-fit mx-auto my-6 text-lg font-serif">
+    <div data-global-index={globalIndex} className="w-fit mx-auto my-6 text-lg text-left font-serif">
       <p className="-indent-1.5">
         “Here lies a Hampshire Grenadier
         <br />
