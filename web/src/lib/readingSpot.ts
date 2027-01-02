@@ -11,9 +11,15 @@ const barBottom = () =>
 
 function find(content: HTMLElement): Spot | null {
   const line = barBottom();
-  const block = [...content.querySelectorAll('[data-global-index]')].find(
-    (el) => el.getBoundingClientRect().bottom > line + 4,
-  );
+  // This runs at every pause in scrolling, so don't measure the whole book up to here.
+  const blocks = content.querySelectorAll('[data-global-index]');
+  let [first, end] = [0, blocks.length];
+  while (first < end) {
+    const middle = (first + end) >> 1;
+    if (blocks[middle].getBoundingClientRect().bottom > line + 4) end = middle;
+    else first = middle + 1;
+  }
+  const block = blocks[first];
   if (!block) return null;
 
   let target: Element | Range = block;
