@@ -1,54 +1,38 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useEffect, useRef } from 'react';
 
-export function useReadProgress<T extends HTMLElement = HTMLElement>() {
-  const [element, setElement] = useState<T | null>(null);
-  const [progress, setProgress] = useState(0);
+const wide = window.matchMedia('(min-width: 48rem)');
 
-  // Callback ref safely captures the DOM node without render-time ref access issues
-  const ref = useCallback((node: T | null) => {
-    setElement(node);
-  }, []);
+/**
+ * Fills a bar as its chapter is read. It's drawn straight onto the element: re-rendering the chapter
+ * for every step of a scroll would make scrolling stutter. On phones the reader's top bar does this.
+ */
+export function useReadProgress(chapterId: string) {
+  const barRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!element) return;
+    const chapter = document.getElementById(chapterId);
+    if (!chapter) return;
+    let shown = 0;
 
-    const calculateProgress = () => {
-      const rect = element.getBoundingClientRect();
-      const windowHeight = window.innerHeight;
-
-      // Total scrollable distance of the element relative to the viewport
-      // 0% starts when the top of the element hits the top of the screen
-      // 100% finishes when the bottom of the element hits the bottom of the screen
-      const totalScrollableDistance = rect.height - windowHeight;
-
-      // Handle short elements that fit entirely within the viewport
-      if (totalScrollableDistance <= 0) {
-        setProgress(rect.top <= 0 ? 100 : 0);
-        return;
-      }
-
-      // How far past the top of the viewport the element has scrolled
-      const scrolledDistance = -rect.top;
-
-      // Clamp the percentage between 0 and 100
-      const rawPercentage = (scrolledDistance / totalScrollableDistance) * 100;
-      const clampedPercentage = Math.min(100, Math.max(0, rawPercentage));
-
-      setProgress(clampedPercentage);
+    const draw = () => {
+      if (!wide.matches || !barRef.current) return;
+      // From the chapter's top reaching the top of the screen, to its end reaching the bottom.
+      const { top, height } = chapter.getBoundingClientRect();
+      const scrollable = height - window.innerHeight;
+      const progress = scrollable > 0 ? Math.min(1, Math.max(0, -top / scrollable)) : top <= 0 ? 1 : 0;
+      if (progress === shown) return;
+      shown = progress;
+      barRef.current.style.transform = `scaleX(${progress})`;
     };
 
-    // Run once on mount to set initial state
-    calculateProgress();
-
-    // Listen to scroll and resize events
-    window.addEventListener('scroll', calculateProgress, { passive: true });
-    window.addEventListener('resize', calculateProgress, { passive: true });
-
+    draw();
+    window.addEventListener('scroll', draw, { passive: true });
+    window.addEventListener('resize', draw, { passive: true });
     return () => {
-      window.removeEventListener('scroll', calculateProgress);
-      window.removeEventListener('resize', calculateProgress);
+      window.removeEventListener('scroll', draw);
+      window.removeEventListener('resize', draw);
     };
-  }, [element]);
+  }, [chapterId]);
 
-  return { ref, progress };
+  return barRef;
 }

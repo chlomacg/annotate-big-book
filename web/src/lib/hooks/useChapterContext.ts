@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 import type { ChapterId } from '../utils';
 
-export const ChapterContext = createContext<{ chapterId: ChapterId; progress: number /* 0-100 */ } | null>(null);
+export const ChapterContext = createContext<{ chapterId: ChapterId } | null>(null);
 
 export function useChapterContext() {
   const ctx = useContext(ChapterContext);

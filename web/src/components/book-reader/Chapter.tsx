@@ -1,14 +1,14 @@
+import { useMemo } from 'react';
 import { authClient } from '@/lib/backend';
 import { type ChapterId } from '@/lib/utils';
 import { getLastParagraphIndex } from '@/lib/bookPositions';
-import { useReadProgress } from '@/lib/hooks/useReadProgress';
 import { usePromptLogin } from '@/lib/hooks/usePromptLogin';
 import { useBookProgress } from '@/lib/hooks/useBookProgress';
 import { ChapterContext } from '@/lib/hooks/useChapterContext';
 
 export function Chapter({ id: chapterId, children }: { id: ChapterId; children: React.ReactNode }) {
-  const { ref, progress } = useReadProgress();
   const { chapterProgresses, setChapterReadState } = useBookProgress();
+  const context = useMemo(() => ({ chapterId }), [chapterId]);
   const notLoggedIn = !authClient.useSession().data;
 
   const promptLogin = usePromptLogin()({
@@ -20,8 +20,8 @@ export function Chapter({ id: chapterId, children }: { id: ChapterId; children: 
   const isFullyRead = savedProgress?.paragraph_index_last_read === getLastParagraphIndex(chapterId);
 
   return (
-    <div id={chapterId} ref={ref} className="flex flex-col scroll-mt-(--reader-nav-height) md:scroll-mt-0">
-      <ChapterContext value={{ chapterId, progress }}>{children}</ChapterContext>
+    <div id={chapterId} className="flex flex-col scroll-mt-(--reader-nav-height) md:scroll-mt-0">
+      <ChapterContext value={context}>{children}</ChapterContext>
 
       <button
         onClick={() => {
